@@ -1,4 +1,4 @@
-import { Button, Flex, Table, Tabs, Text } from "@chakra-ui/react"
+import { Button, Flex, Menu, Portal, Table, Tabs, Text } from "@chakra-ui/react"
 import { AddMinusButtons } from "@/components/add-minus-buttons/main";
 import { ProductDialog } from "@/features/products/product-dialog";
 import { formatSize, isProductSize, isRating } from "@/features/products/product-details";
@@ -31,7 +31,7 @@ function overallUses(item: Product) {
   return Object.values(item.uses).reduce((sum, value) => sum + value, 0) + item.usesThisMonth;
 }
 
-// @spec INV-UI-001, INV-UI-002, INV-UI-003, INV-UI-004, INV-UI-005, INV-UI-006, INV-UI-007, INV-UI-008, INV-UI-009, INV-UI-010, INV-UI-011, INV-UI-012, INV-UI-013, INV-UI-014, INV-UI-015, INV-UI-016, INV-UI-017, INV-UI-018, INV-UI-019, INV-UI-020, INV-UI-021, INV-UI-022, INV-UI-023, INV-UI-024, INV-UI-025, INV-UI-026, INV-UI-027, INV-UI-028, INV-UI-029, INV-UI-030, INV-UI-031, INV-UI-032, INV-UI-033, INV-UI-034, INV-UI-035, INV-UI-036, INV-UI-037, INV-UI-038, INV-UI-039, INV-UI-040, INV-UI-041, INV-UI-042, INV-LOG-001, INV-LOG-002
+// @spec INV-UI-001, INV-UI-002, INV-UI-003, INV-UI-004, INV-UI-005, INV-UI-006, INV-UI-007, INV-UI-008, INV-UI-009, INV-UI-010, INV-UI-011, INV-UI-012, INV-UI-013, INV-UI-014, INV-UI-015, INV-UI-016, INV-UI-017, INV-UI-018, INV-UI-019, INV-UI-020, INV-UI-021, INV-UI-022, INV-UI-023, INV-UI-024, INV-UI-025, INV-UI-026, INV-UI-027, INV-UI-028, INV-UI-029, INV-UI-030, INV-UI-031, INV-UI-032, INV-UI-033, INV-UI-034, INV-UI-035, INV-UI-036, INV-UI-037, INV-UI-038, INV-UI-039, INV-UI-040, INV-UI-041, INV-UI-042, INV-UI-043, INV-UI-044, INV-UI-045, INV-UI-046, INV-UI-047, INV-UI-048, INV-UI-049, INV-UI-050, INV-UI-051, INV-UI-052, INV-UI-053, INV-UI-054, INV-UI-055, INV-UI-056, INV-LOG-001, INV-LOG-002
 export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
   const { addUsesToItems, removeUsesFromItems } = useUsage();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -54,6 +54,8 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
     // setSearchParams pushes a history entry, so Back returns to the previous tab.
     setSearchParams((params) => {
       const next = new URLSearchParams(params);
+      // Each tab starts unfiltered, in the same history entry as the tab change.
+      next.delete("category");
       if (value === ALL_TAB) next.delete("group");
       else next.set("group", groupNames[Number(value.slice(GROUP_TAB_PREFIX.length))]);
       return next;
@@ -72,13 +74,61 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
   }, [usage, categories]);
 
   const selectedTab = selectedGroup === undefined ? ALL_TAB : groupTab(groupNames.indexOf(selectedGroup));
-  const shownUsage = selectedGroup === undefined
+  const tabUsage = selectedGroup === undefined
     ? sortedUsage
     : sortedUsage.filter((item) => groups[selectedGroup].includes(item.category));
 
+  // The selected tab's categories, in configured order; a category in several groups is listed once on "All".
+  const tabCategories = selectedGroup === undefined
+    ? [...new Set(Object.values(groups).flat())]
+    : groups[selectedGroup];
+  // The checked categories come from the URL; values that are not exactly a category of this tab are ignored.
+  const requestedCategories = searchParams.getAll("category");
+  const checkedCategories = tabCategories.filter((category) => requestedCategories.includes(category));
+  const shownUsage = checkedCategories.length === 0
+    ? tabUsage
+    : tabUsage.filter((item) => checkedCategories.includes(item.category));
+
+  function toggleCategory(category: string, checked: boolean) {
+    const nextChecked = tabCategories.filter((c) => (c === category ? checked : checkedCategories.includes(c)));
+    // Replacing the entry keeps Back for tab changes, not for each checkbox.
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params);
+      next.delete("category");
+      for (const c of nextChecked) next.append("category", c);
+      return next;
+    }, { replace: true });
+  }
+
   return (
     <>
-    <Flex justify="flex-end" mb="2">
+    <Flex justify="flex-end" gap="2" mb="2">
+      {categories !== undefined && (
+        <Menu.Root closeOnSelect={false}>
+          <Menu.Trigger asChild>
+            <Button variant="outline">
+              {checkedCategories.length === 0 ? "Categories" : `Categories (${checkedCategories.length})`}
+            </Button>
+          </Menu.Trigger>
+          <Portal>
+            <Menu.Positioner>
+              <Menu.Content>
+                {tabCategories.map((category) => (
+                  <Menu.CheckboxItem
+                    key={category}
+                    value={category}
+                    checked={checkedCategories.includes(category)}
+                    onCheckedChange={(checked) => toggleCategory(category, checked)}
+                  >
+                    {category}
+                    <Menu.ItemIndicator />
+                  </Menu.CheckboxItem>
+                ))}
+              </Menu.Content>
+            </Menu.Positioner>
+          </Portal>
+        </Menu.Root>
+      )}
       <Button onClick={() => openDialog()}>Add product</Button>
     </Flex>
     <Tabs.Root
@@ -94,8 +144,10 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
         ))}
       </Tabs.List>
       <Tabs.Content value={selectedTab}>
-        {selectedGroup !== undefined && shownUsage.length === 0 ? (
+        {selectedGroup !== undefined && tabUsage.length === 0 ? (
           <Text>No products in this group.</Text>
+        ) : shownUsage.length === 0 && checkedCategories.length > 0 ? (
+          <Text>No products in the selected categories.</Text>
         ) : (
           <Table.Root size="sm">
             <Table.Header>
