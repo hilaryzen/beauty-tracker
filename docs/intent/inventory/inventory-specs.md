@@ -22,8 +22,8 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 ## Group Tabs
 
 - [x] **INV-UI-013**: The inventory table shall show a row of tabs: an "All" tab first, followed by one tab per category group in `configs.json → categories`, in the groups' configured order, each labeled with its group name.
-- [x] **INV-UI-014**: While the inventory table's "All" tab is selected, the inventory table shall show one row per product record.
-- [x] **INV-UI-015**: While a group tab is selected in the inventory table, the inventory table shall show one row per product record whose category is in that group, and no other product rows.
+- [x] **INV-UI-014**: While the inventory table's "All" tab is selected and no category of that tab is checked in the Categories dropdown, the inventory table shall show one row per product record.
+- [x] **INV-UI-015**: While a group tab is selected in the inventory table and no category of that group is checked in the Categories dropdown, the inventory table shall show one row per product record whose category is in that group, and no other product rows.
 - [x] **INV-UI-016**: While a group tab is selected in the inventory table and no product record's category is in that group, the inventory table shall show the message "No products in this group." in place of product rows.
 - [x] **INV-UI-017**: If `configs.json` has no `categories` key, then the inventory table shall show only the "All" tab.
 - [x] **INV-UI-018**: While the home page URL's `group` search parameter equals the name of a configured category group, the inventory table shall select that group's tab.
@@ -34,6 +34,23 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **INV-UI-023**: When the user selects an inventory table tab other than the selected tab, the system shall add a browser history entry for the new URL.
 - [x] **INV-UI-024**: When the user selects the inventory table tab that is already selected, the system shall leave the home page URL unchanged.
 - [x] **INV-UI-025**: When the user moves keyboard focus between inventory table tabs with the arrow keys, the inventory table shall leave the selected tab unchanged.
+
+## Category Filter
+
+- [ ] **INV-UI-043**: While `configs.json` has a `categories` key, the inventory table shall show a Categories dropdown on the same row as the Add product button, to its left.
+- [ ] **INV-UI-044**: If `configs.json` has no `categories` key, then the inventory table shall not show the Categories dropdown.
+- [ ] **INV-UI-045**: While the inventory table's "All" tab is selected, the Categories dropdown shall list one checkbox per category in `configs.json → categories`, taken group by group in the groups' configured order and in configured order within each group, listing a category that appears in more than one group once, at its first position.
+- [ ] **INV-UI-046**: While a group tab is selected in the inventory table, the Categories dropdown shall list one checkbox per category of that group, in the group's configured order.
+- [ ] **INV-UI-047**: While one or more categories of the selected tab are checked in the Categories dropdown, the inventory table shall show one row per product record that the selected tab shows and whose category is checked, and no other product rows.
+- [ ] **INV-UI-048**: While one or more categories of the selected tab are checked in the Categories dropdown, the selected tab shows at least one product record, and no such product record's category is checked, the inventory table shall show the message "No products in the selected categories." in place of product rows.
+- [ ] **INV-UI-049**: While the home page URL has a `category` search parameter whose value exactly equals the name of a category of the selected tab, the Categories dropdown shall show that category as checked.
+- [ ] **INV-UI-050**: While the home page URL has a `category` search parameter whose value does not exactly equal the name of any category of the selected tab, the inventory table shall neither show that value as checked in the Categories dropdown nor use it to filter product rows.
+- [ ] **INV-UI-051**: When the user checks or unchecks a category in the Categories dropdown, the system shall set the home page URL's `category` search parameters to exactly the categories then checked, one parameter per category, in the dropdown's listed order.
+- [ ] **INV-UI-052**: When the user checks or unchecks a category in the Categories dropdown, the system shall replace the current browser history entry instead of adding one.
+- [ ] **INV-UI-053**: When the user checks or unchecks a category in the Categories dropdown, the Categories dropdown shall stay open.
+- [ ] **INV-UI-054**: When the user selects an inventory table tab other than the selected tab, the system shall remove every `category` search parameter from the home page URL in the same history entry that selects the tab.
+- [ ] **INV-UI-055**: While no category of the selected tab is checked in the Categories dropdown, the Categories dropdown's button shall read "Categories".
+- [ ] **INV-UI-056**: While N distinct categories of the selected tab are checked in the Categories dropdown, with N of 1 or more, the Categories dropdown's button shall read "Categories (N)".
 
 ## Dates
 
