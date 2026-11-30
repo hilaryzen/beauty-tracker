@@ -37,3 +37,13 @@ if (!redirected) {
     "Test safety check failed: the data store ignores DATA_DIR, so tests would write to real data files.",
   );
 }
+
+// jsdom has no ResizeObserver; Chakra's popover positioning (used by menus) needs one.
+// Layout is not measured in jsdom, so a no-op observer is enough.
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

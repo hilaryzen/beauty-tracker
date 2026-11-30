@@ -603,3 +603,209 @@ describe("inventory table group tabs", () => {
     expect(currentSearch()).toBe("?group=hair");
   });
 });
+
+describe("inventory table category filter", () => {
+  function categoriesButton() {
+    return screen.findByRole("button", { name: /^Categories/ });
+  }
+
+  async function openCategories() {
+    fireEvent.click(await categoriesButton());
+    return screen.findAllByRole("menuitemcheckbox");
+  }
+
+  async function categoryOptions() {
+    return (await openCategories()).map((item) => item.textContent);
+  }
+
+  async function checkedCategories() {
+    return (await openCategories())
+      .filter((item) => item.getAttribute("aria-checked") === "true")
+      .map((item) => item.textContent);
+  }
+
+  async function toggleCategory(name: string) {
+    const items = await screen.findAllByRole("menuitemcheckbox");
+    fireEvent.click(items.find((item) => item.textContent === name)!);
+  }
+
+  // @spec INV-UI-043
+  it("shows a Categories dropdown on the Add product button's row, to its left", async () => {
+    renderTable();
+    const dropdown = await categoriesButton();
+    const add = screen.getByRole("button", { name: "Add product" });
+    const row = add.closest("div")!;
+    expect(row.contains(dropdown)).toBe(true);
+    expect(dropdown.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // @spec INV-UI-044
+  it("does not show the Categories dropdown when there are no categories", async () => {
+    renderTable({ usage: sampleUsage });
+    await screen.findByRole("button", { name: "Add product" });
+    expect(screen.queryByRole("button", { name: /^Categories/ })).toBeNull();
+  });
+
+  // @spec INV-UI-045
+  it("lists every configured category on the All tab, in group then category order, each once", async () => {
+    renderTable({
+      usage: sampleUsage,
+      categories: { makeup: ["Primer", "Foundation"], skincare: ["Cleanser", "Primer"], lips: ["Lip Balm"] },
+    });
+    expect(await categoryOptions()).toEqual(["Primer", "Foundation", "Cleanser", "Lip Balm"]);
+  });
+
+  // @spec INV-UI-046
+  it("lists only the selected group's categories on a group tab, in configured order", async () => {
+    renderTable(undefined, "/?group=makeup");
+    expect(await categoryOptions()).toEqual(["Primer", "Foundation"]);
+  });
+
+  // @spec INV-UI-047
+  it("shows only the All tab's products whose category is checked", async () => {
+    renderTable(undefined, "/?category=Primer&category=Cleanser");
+    expect(await productOrder()).toEqual(["Hydro Grip Primer", "Blueberry Bounce Gentle Cleanser"]);
+  });
+
+  // @spec INV-UI-047
+  it("shows only the selected group's products whose category is checked", async () => {
+    renderTable(undefined, "/?group=makeup&category=Foundation");
+    expect(await productOrder()).toEqual(["Cushion Glass Original"]);
+  });
+
+  // @spec INV-UI-014, INV-UI-047
+  it("drops products whose category is in no group once a category is checked", async () => {
+    const usage = [...sampleUsage, { ...sampleUsage[0], id: 3, name: "Mystery Toner", category: "Toner" }];
+    renderTable({ usage, categories: sampleConfigs.categories }, "/?category=Primer");
+    expect(await productOrder()).toEqual(["Hydro Grip Primer"]);
+  });
+
+  // @spec INV-UI-048
+  it("shows a message in place of rows when no product of the tab has a checked category", async () => {
+    renderTable({ usage: sampleUsage.slice(1), categories: sampleConfigs.categories }, "/?category=Primer");
+    expect(await screen.findByText("No products in the selected categories.")).toBeInTheDocument();
+    expect(screen.queryByText("Cushion Glass Original")).toBeNull();
+  });
+
+  // @spec INV-UI-048
+  it("does not show the no-match message when a product has a checked category", async () => {
+    renderTable(undefined, "/?category=Primer");
+    await screen.findByText("Hydro Grip Primer");
+    expect(screen.queryByText("No products in the selected categories.")).toBeNull();
+  });
+
+  // @spec INV-UI-016, INV-UI-048
+  it("shows the empty-group message, not the no-match message, for an empty group with a category checked", async () => {
+    renderTable(
+      { usage: sampleUsage, categories: { ...sampleConfigs.categories, lips: ["Lip Balm"] } },
+      "/?group=lips&category=Lip%20Balm",
+    );
+    expect(await screen.findByText("No products in this group.")).toBeInTheDocument();
+    expect(screen.queryByText("No products in the selected categories.")).toBeNull();
+  });
+
+  // @spec INV-UI-049
+  it("checks the categories named in the URL's category parameters", async () => {
+    renderTable(undefined, "/?category=Primer");
+    expect(await checkedCategories()).toEqual(["Primer"]);
+  });
+
+  // @spec INV-UI-050
+  it("ignores a category parameter that is not a category of the selected tab", async () => {
+    renderTable(undefined, "/?group=skincare&category=Primer");
+    expect(await productOrder()).toEqual(["Blueberry Bounce Gentle Cleanser"]);
+    expect(await checkedCategories()).toEqual([]);
+  });
+
+  // @spec INV-UI-050
+  it("ignores a category parameter that differs from a category's name only in case", async () => {
+    renderTable(undefined, "/?category=primer");
+    expect(await productOrder()).toHaveLength(sampleUsage.length);
+    expect(await checkedCategories()).toEqual([]);
+  });
+
+  // @spec INV-UI-051
+  it("sets the category parameters to the checked categories, in the dropdown's order", async () => {
+    renderTable();
+    await openCategories();
+    await toggleCategory("Foundation");
+    await waitFor(() => expect(currentSearch()).toBe("?category=Foundation"));
+    await toggleCategory("Primer");
+    await waitFor(() => expect(currentSearch()).toBe("?category=Primer&category=Foundation"));
+    expect(await productOrder()).toEqual(["Hydro Grip Primer", "Cushion Glass Original"]);
+  });
+
+  // @spec INV-UI-051
+  it("removes an unchecked category's parameter", async () => {
+    renderTable(undefined, "/?category=Primer&category=Foundation");
+    await openCategories();
+    await toggleCategory("Primer");
+    await waitFor(() => expect(currentSearch()).toBe("?category=Foundation"));
+  });
+
+  // @spec INV-UI-051
+  it("drops ignored category parameters when the checked categories change", async () => {
+    renderTable(undefined, "/?group=skincare&category=Primer");
+    await openCategories();
+    await toggleCategory("Cleanser");
+    await waitFor(() => expect(currentSearch()).toBe("?group=skincare&category=Cleanser"));
+  });
+
+  // @spec INV-UI-052
+  it("replaces the history entry when a category is checked, so Back returns to the previous tab", async () => {
+    renderTable();
+    fireEvent.click(await screen.findByRole("tab", { name: "makeup" }));
+    await waitFor(() => expect(currentSearch()).toBe("?group=makeup"));
+    await openCategories();
+    await toggleCategory("Primer");
+    await waitFor(() => expect(currentSearch()).toBe("?group=makeup&category=Primer"));
+    await toggleCategory("Foundation");
+    await waitFor(() => expect(currentSearch()).toBe("?group=makeup&category=Primer&category=Foundation"));
+    fireEvent.click(screen.getByRole("button", { name: "Test back" }));
+    await waitFor(() => expect(currentSearch()).toBe(""));
+  });
+
+  // @spec INV-UI-053
+  it("keeps the dropdown open after a category is checked", async () => {
+    renderTable();
+    await openCategories();
+    await toggleCategory("Primer");
+    await waitFor(() => expect(currentSearch()).toBe("?category=Primer"));
+    expect(screen.getByRole("menu")).toBeVisible();
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(3);
+  });
+
+  // @spec INV-UI-054
+  it("removes every category parameter in the history entry that selects another tab", async () => {
+    renderTable(undefined, "/?group=makeup&category=Primer&category=Foundation");
+    fireEvent.click(await screen.findByRole("tab", { name: "skincare" }));
+    await waitFor(() => expect(currentSearch()).toBe("?group=skincare"));
+    fireEvent.click(screen.getByRole("button", { name: "Test back" }));
+    await waitFor(() => expect(currentSearch()).toBe("?group=makeup&category=Primer&category=Foundation"));
+  });
+
+  // @spec INV-UI-054
+  it("removes every category parameter when the All tab is selected", async () => {
+    renderTable(undefined, "/?group=makeup&category=Primer");
+    fireEvent.click(await screen.findByRole("tab", { name: "All" }));
+    await waitFor(() => expect(currentSearch()).toBe(""));
+  });
+
+  // @spec INV-UI-055
+  it("labels the dropdown Categories when no category of the tab is checked", async () => {
+    renderTable(undefined, "/?group=skincare&category=Primer");
+    expect((await categoriesButton()).textContent).toBe("Categories");
+  });
+
+  // @spec INV-UI-056
+  it("labels the dropdown with the number of checked categories", async () => {
+    renderTable(undefined, "/?category=Primer&category=Foundation");
+    expect((await categoriesButton()).textContent).toBe("Categories (2)");
+  });
+
+  // @spec INV-UI-056
+  it("counts a category named twice in the URL once", async () => {
+    renderTable(undefined, "/?category=Primer&category=Primer");
+    expect((await categoriesButton()).textContent).toBe("Categories (1)");
+  });
+});

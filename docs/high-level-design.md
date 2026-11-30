@@ -49,7 +49,7 @@ A React Router app rendered on the server, storing all data as JSON files on the
 |---|---|---|---|
 | products | Product records, categories, adding and editing products, the category editor | [products-design.md](intent/products/products-design.md) | `PROD` |
 | usage | Monthly use counts, month rollover, logging a use | [usage-design.md](intent/usage/usage-design.md) | `USAGE` |
-| inventory | The inventory table on the home page: every product with its details and use counts, category-group tabs, and the +/- logging controls | [inventory-design.md](intent/inventory/inventory-design.md) | `INV` |
+| inventory | The inventory table on the home page: every product with its details and use counts, category-group tabs, a category filter, and the +/- logging controls | [inventory-design.md](intent/inventory/inventory-design.md) | `INV` |
 | routines | Named product groups logged together in one click, the routine editor | [routines-design.md](intent/routines/routines-design.md) | `ROUT` |
 | purchases | A product's purchase, adding purchases, the purchase list | [purchases-design.md](intent/purchases/purchases-design.md) | `PURCH` |
 | data-store | JSON file storage, dev/prod data folders, configuration API | [data-store-design.md](intent/data-store/data-store-design.md) | `STORE` |
