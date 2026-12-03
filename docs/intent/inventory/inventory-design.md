@@ -15,7 +15,7 @@ The table lists every product record, including products that are used up or got
 
 ## Inventory Table
 
-`InventoryTable` (`src/features/inventory/inventory-table.tsx`) renders an Add product button, a row of group tabs, and one row per product shown on the selected tab, with columns: Status, Category, Product, Brand, Size, Cost, Rating, Overall Uses, This Month's Uses, Purchased, Opened, Expires, Removed, +/- controls, and an edit button.
+`InventoryTable` (`src/features/inventory/inventory-table.tsx`) renders an Add product button, a row of group tabs, and one row per product shown on the selected tab, with columns: Status, Category, Brand, Product, Size, Cost, Rating, Overall Uses, This Month's Uses, Purchased, Opened, Expires, Removed, +/- controls, and an edit button.
 
 - **Status** — the product's `status` as stored (`In Progress`). Empty when the product has no `status`, or one that is not one of the five.
 - **Product** — the product's name with its shade (products design, *Product Name with Shade*).
@@ -63,7 +63,7 @@ Rows are ordered first by `status`, in status order (`In Progress`, `Opened`, `B
 | Keyboard tab selection | Arrow keys move focus; Enter or Space selects | Arrow keys select the tab they reach | Each selection adds a history entry and reruns the loader, so selecting on arrow keys would leave one Back step for every tab passed over |
 | Groups with no products | Shown as a tab with an empty-group message | Hidden | The tab row follows `configs.json` exactly, so a new group appears as soon as it is created |
 | Product dates in the table | Purchased, Opened, Expires, and Removed columns after the use counts, in `YYYY-MM-DD` form, empty when absent | Before the use counts; `Nov 7, 2026` as on the purchases page | The use counts, which change daily, come before the dates, which rarely change. `YYYY-MM-DD` is compact across four columns and lines up row to row |
-| Size, cost, and rating in the table | Size, Cost, and Rating columns after Brand; notes are not shown | After the dates; a Notes column | Size, cost, and rating describe the product, so they sit with its name and brand, and cost beside size lets two products be compared at a glance. Notes run to several lines and would make rows uneven; they are read in the product dialog |
+| Size, cost, and rating in the table | Size, Cost, and Rating columns after Product; notes are not shown | After the dates; a Notes column | Size, cost, and rating describe the product, so they sit with its name and brand, and cost beside size lets two products be compared at a glance. Notes run to several lines and would make rows uneven; they are read in the product dialog |
 | Cost column | The purchase price, in the purchases page's dollar format | Cost per use; a cost field on the product | The price is the one recorded cost (HLD *Purchase model*); showing it in the same format means it reads the same on both pages |
 | Rating display | The bare number (`4`) | Stars (`★★★★☆`); `4/5` | The column header already says what the number means, and a digit is the narrowest cell |
 | Status column and sort | Status is the leftmost column, and rows sort by status before category | Status as a filter or tabs; sort by category only | The products in use come first and the ones no longer owned sink to the bottom, so the table reads as what to reach for now; status first matches the column that drives the sort. Group tabs already filter, and a second row of tabs would crowd them |
