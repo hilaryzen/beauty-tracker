@@ -18,7 +18,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **INV-UI-010**: When the user activates a product row's edit button, the inventory table shall open the product dialog to edit that product.
 - [x] **INV-UI-011**: While a product record has a `shade`, the inventory table shall show in that row's Product column the product name, followed by ` – ` (space, en dash, space) and the shade, all in the same text style as the name.
 - [x] **INV-UI-012**: While a product record has no `shade`, the inventory table shall show only the product name in that row's Product column.
-- [ ] **INV-UI-057**: The inventory table shall show the Brand column immediately before the Product column.
+- [x] **INV-UI-057**: The inventory table shall show the Brand column immediately before the Product column.
 
 ## Group Tabs
 
