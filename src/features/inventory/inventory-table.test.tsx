@@ -93,6 +93,17 @@ describe("inventory table display", () => {
     expect(within(primer).getByText("Milk Makeup")).toBeInTheDocument();
   });
 
+  // @spec INV-UI-057
+  it("shows the Brand column immediately before the Product column", async () => {
+    renderTable();
+    await screen.findAllByRole("cell");
+    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headers[headers.indexOf("Product") - 1]).toBe("Brand");
+    const primer = await row("Hydro Grip Primer");
+    expect(cellUnder(primer, "Brand").textContent).toBe("Milk Makeup");
+    expect(cellUnder(primer, "Product").textContent).toBe("Hydro Grip Primer");
+  });
+
   // @spec INV-UI-002
   it("orders rows by category position across all groups in configured group order", async () => {
     renderTable({
@@ -335,11 +346,11 @@ describe("a product's size, cost, and rating in the inventory table", () => {
   }
 
   // @spec INV-UI-031
-  it("shows Size, Cost, and Rating columns after Brand and before Overall Uses", async () => {
+  it("shows Size, Cost, and Rating columns immediately after Product and before Overall Uses", async () => {
     renderTable();
     await screen.findAllByRole("cell");
     const all = headers();
-    const at = all.indexOf("Brand");
+    const at = all.indexOf("Product");
     expect(all.slice(at + 1, at + 5)).toEqual([...COLUMNS, "Overall Uses"]);
     expect(within(await row("Hydro Grip Primer")).getAllByRole("cell")).toHaveLength(all.length);
   });
