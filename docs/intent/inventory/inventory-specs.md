@@ -18,6 +18,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **INV-UI-010**: When the user activates a product row's edit button, the inventory table shall open the product dialog to edit that product.
 - [x] **INV-UI-011**: While a product record has a `shade`, the inventory table shall show in that row's Product column the product name, followed by ` – ` (space, en dash, space) and the shade, all in the same text style as the name.
 - [x] **INV-UI-012**: While a product record has no `shade`, the inventory table shall show only the product name in that row's Product column.
+- [ ] **INV-UI-057**: The inventory table shall show the Brand column immediately before the Product column.
 
 ## Group Tabs
 
@@ -62,7 +63,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 
 ## Size, Cost, and Rating
 
-- [x] **INV-UI-031**: The inventory table shall show Size, Cost, and Rating columns, in that order, after the Brand column and before the Overall Uses column.
+- [x] **INV-UI-031**: The inventory table shall show Size, Cost, and Rating columns, in that order, immediately after the Product column and before the Overall Uses column.
 - [x] **INV-UI-032**: While a product record has a `size` that satisfies the products record rules, the inventory table shall show in that row's Size column the size's `amount` written in its shortest decimal form, without trailing zeros, followed by a space and its `unit` (`1.7 fl oz`).
 - [x] **INV-UI-033**: While a product record has no `size`, or a `size` that does not satisfy the products record rules, the inventory table shall leave that row's Size cell empty.
 - [x] **INV-UI-034**: While a product record has a `purchase`, the inventory table shall show in that row's Cost column the purchase's `price` in the same format as the purchase list shows amounts (PURCH-LIST-009), such as `$32.00`.
