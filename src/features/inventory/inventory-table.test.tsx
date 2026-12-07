@@ -85,7 +85,7 @@ describe("inventory table display", () => {
   // @spec INV-UI-001
   it("shows category, name, brand, overall uses, and this month's uses for each product row", async () => {
     renderTable();
-    for (const header of ["Category", "Product", "Brand", "Overall Uses", "This Month's Uses"]) {
+    for (const header of ["Category", "Product", "Brand", "Overall", "Uses"]) {
       expect(await screen.findByRole("columnheader", { name: header })).toBeInTheDocument();
     }
     const primer = await row("Hydro Grip Primer");
@@ -102,6 +102,32 @@ describe("inventory table display", () => {
     const primer = await row("Hydro Grip Primer");
     expect(cellUnder(primer, "Brand").textContent).toBe("Milk Makeup");
     expect(cellUnder(primer, "Product").textContent).toBe("Hydro Grip Primer");
+  });
+
+  // @spec INV-UI-058
+  it("shows this month's use count under the Uses header", async () => {
+    renderTable();
+    // 25 in September plus 2 this month.
+    expect(cellUnder(await row("Hydro Grip Primer"), "Uses").textContent).toBe("2");
+  });
+
+  // @spec INV-UI-059
+  it("shows overall uses under the Overall header", async () => {
+    renderTable();
+    expect(cellUnder(await row("Hydro Grip Primer"), "Overall").textContent).toBe("27");
+  });
+
+  // @spec INV-UI-060
+  it("shows Uses then Overall immediately after Removed and immediately before the controls", async () => {
+    renderTable();
+    await screen.findAllByRole("cell");
+    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    const at = headers.indexOf("Removed");
+    expect(headers.slice(at + 1)).toEqual(["Uses", "Overall", ""]);
+    // The unlabeled last column holds the + and − controls.
+    const cells = within(await row("Hydro Grip Primer")).getAllByRole("cell");
+    expect(within(cells[at + 3]).getByRole("button", { name: "+" })).toBeInTheDocument();
+    expect(within(cells[at + 3]).getByRole("button", { name: "-" })).toBeInTheDocument();
   });
 
   // @spec INV-UI-002
@@ -292,12 +318,12 @@ describe("a product's dates in the inventory table", () => {
   };
 
   // @spec INV-UI-026
-  it("shows Purchased, Opened, Expires, and Removed columns after This Month's Uses and before the controls", async () => {
+  it("shows Purchased, Opened, Expires, and Removed columns immediately after Rating and before Uses", async () => {
     renderTable();
     await screen.findAllByRole("cell");
     const all = headers();
-    const at = all.indexOf("This Month's Uses");
-    expect(all.slice(at + 1, at + 5)).toEqual(DATE_COLUMNS);
+    const at = all.indexOf("Rating");
+    expect(all.slice(at + 1, at + 6)).toEqual([...DATE_COLUMNS, "Uses"]);
     // The +/− and edit controls stay in the last column.
     const cells = within(await row("Hydro Grip Primer")).getAllByRole("cell");
     expect(cells).toHaveLength(all.length);
@@ -346,12 +372,12 @@ describe("a product's size, cost, and rating in the inventory table", () => {
   }
 
   // @spec INV-UI-031
-  it("shows Size, Cost, and Rating columns immediately after Product and before Overall Uses", async () => {
+  it("shows Size, Cost, and Rating columns immediately after Product and before Purchased", async () => {
     renderTable();
     await screen.findAllByRole("cell");
     const all = headers();
     const at = all.indexOf("Product");
-    expect(all.slice(at + 1, at + 5)).toEqual([...COLUMNS, "Overall Uses"]);
+    expect(all.slice(at + 1, at + 5)).toEqual([...COLUMNS, "Purchased"]);
     expect(within(await row("Hydro Grip Primer")).getAllByRole("cell")).toHaveLength(all.length);
   });
 
