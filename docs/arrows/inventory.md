@@ -15,7 +15,7 @@ The inventory table on the home page: every product with its details, purchase, 
 - docs/intent/inventory/inventory-design.md
 
 ### EARS
-- docs/intent/inventory/inventory-specs.md (59 specs)
+- docs/intent/inventory/inventory-specs.md (62 specs)
 
 ### Tests
 - src/features/inventory/inventory-table.test.tsx
@@ -35,10 +35,10 @@ The inventory table on the home page: every product with its details, purchase, 
 
 | Category | Spec IDs | Implemented | Deferred | Gaps |
 |----------|----------|-------------|----------|------|
-| UI | INV-UI-001 to INV-UI-057 | 57 | 0 | 0 |
+| UI | INV-UI-001 to INV-UI-060 | 60 | 0 | 0 |
 | Logging controls | INV-LOG-001, INV-LOG-002 | 2 | 0 | 0 |
 
-**Summary:** 59 specs, all `[x]`.
+**Summary:** 62 specs, all `[x]`.
 
 ## Key Findings
 

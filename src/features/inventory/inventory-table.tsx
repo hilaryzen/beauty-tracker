@@ -31,7 +31,7 @@ function overallUses(item: Product) {
   return Object.values(item.uses).reduce((sum, value) => sum + value, 0) + item.usesThisMonth;
 }
 
-// @spec INV-UI-001, INV-UI-002, INV-UI-003, INV-UI-004, INV-UI-005, INV-UI-006, INV-UI-007, INV-UI-008, INV-UI-009, INV-UI-010, INV-UI-011, INV-UI-012, INV-UI-013, INV-UI-014, INV-UI-015, INV-UI-016, INV-UI-017, INV-UI-018, INV-UI-019, INV-UI-020, INV-UI-021, INV-UI-022, INV-UI-023, INV-UI-024, INV-UI-025, INV-UI-026, INV-UI-027, INV-UI-028, INV-UI-029, INV-UI-030, INV-UI-031, INV-UI-032, INV-UI-033, INV-UI-034, INV-UI-035, INV-UI-036, INV-UI-037, INV-UI-038, INV-UI-039, INV-UI-040, INV-UI-041, INV-UI-042, INV-UI-043, INV-UI-044, INV-UI-045, INV-UI-046, INV-UI-047, INV-UI-048, INV-UI-049, INV-UI-050, INV-UI-051, INV-UI-052, INV-UI-053, INV-UI-054, INV-UI-055, INV-UI-056, INV-UI-057, INV-LOG-001, INV-LOG-002
+// @spec INV-UI-001, INV-UI-002, INV-UI-003, INV-UI-004, INV-UI-005, INV-UI-006, INV-UI-007, INV-UI-008, INV-UI-009, INV-UI-010, INV-UI-011, INV-UI-012, INV-UI-013, INV-UI-014, INV-UI-015, INV-UI-016, INV-UI-017, INV-UI-018, INV-UI-019, INV-UI-020, INV-UI-021, INV-UI-022, INV-UI-023, INV-UI-024, INV-UI-025, INV-UI-026, INV-UI-027, INV-UI-028, INV-UI-029, INV-UI-030, INV-UI-031, INV-UI-032, INV-UI-033, INV-UI-034, INV-UI-035, INV-UI-036, INV-UI-037, INV-UI-038, INV-UI-039, INV-UI-040, INV-UI-041, INV-UI-042, INV-UI-043, INV-UI-044, INV-UI-045, INV-UI-046, INV-UI-047, INV-UI-048, INV-UI-049, INV-UI-050, INV-UI-051, INV-UI-052, INV-UI-053, INV-UI-054, INV-UI-055, INV-UI-056, INV-UI-057, INV-UI-058, INV-UI-059, INV-UI-060, INV-LOG-001, INV-LOG-002
 export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
   const { addUsesToItems, removeUsesFromItems } = useUsage();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -159,12 +159,12 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
                 <Table.ColumnHeader>Size</Table.ColumnHeader>
                 <Table.ColumnHeader>Cost</Table.ColumnHeader>
                 <Table.ColumnHeader>Rating</Table.ColumnHeader>
-                <Table.ColumnHeader>Overall Uses</Table.ColumnHeader>
-                <Table.ColumnHeader>This Month's Uses</Table.ColumnHeader>
                 <Table.ColumnHeader>Purchased</Table.ColumnHeader>
                 <Table.ColumnHeader>Opened</Table.ColumnHeader>
                 <Table.ColumnHeader>Expires</Table.ColumnHeader>
                 <Table.ColumnHeader>Removed</Table.ColumnHeader>
+                <Table.ColumnHeader>Uses</Table.ColumnHeader>
+                <Table.ColumnHeader>Overall</Table.ColumnHeader>
                 <Table.ColumnHeader></Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
@@ -179,13 +179,13 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
                   <Table.Cell>{isProductSize(item.size) ? formatSize(item.size) : null}</Table.Cell>
                   <Table.Cell>{item.purchase ? formatDollars(item.purchase.price) : null}</Table.Cell>
                   <Table.Cell>{isRating(item.rating) ? item.rating : null}</Table.Cell>
-                  <Table.Cell>{overallUses(item)}</Table.Cell>
-                  <Table.Cell>{item.usesThisMonth}</Table.Cell>
                   {/* Dates show as stored, YYYY-MM-DD; a missing date leaves its cell empty. */}
                   <Table.Cell>{item.purchase?.date}</Table.Cell>
                   <Table.Cell>{item.opened}</Table.Cell>
                   <Table.Cell>{item.expires}</Table.Cell>
                   <Table.Cell>{item.removed}</Table.Cell>
+                  <Table.Cell>{item.usesThisMonth}</Table.Cell>
+                  <Table.Cell>{overallUses(item)}</Table.Cell>
                   <Table.Cell textAlign="end">
                     <AddMinusButtons onAddClick={() => addUsesToItems([item.id])} onMinusClick={() => removeUsesFromItems([item.id])} />
                     <Button variant="outline" ml="2" onClick={() => openDialog(item)}>Edit</Button>
