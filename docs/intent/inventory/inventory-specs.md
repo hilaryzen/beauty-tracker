@@ -19,6 +19,9 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **INV-UI-011**: While a product record has a `shade`, the inventory table shall show in that row's Product column the product name, followed by ` – ` (space, en dash, space) and the shade, all in the same text style as the name.
 - [x] **INV-UI-012**: While a product record has no `shade`, the inventory table shall show only the product name in that row's Product column.
 - [x] **INV-UI-057**: The inventory table shall show the Brand column immediately before the Product column.
+- [x] **INV-UI-058**: The inventory table shall show each product's current-month use count in a column headed `Uses`.
+- [x] **INV-UI-059**: The inventory table shall show each product's overall uses in a column headed `Overall`.
+- [x] **INV-UI-060**: The inventory table shall show the Uses and Overall columns, in that order, immediately after the Removed column and immediately before the + and − controls.
 
 ## Group Tabs
 
@@ -55,7 +58,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 
 ## Dates
 
-- [x] **INV-UI-026**: The inventory table shall show Purchased, Opened, Expires, and Removed columns, in that order, after the This Month's Uses column and before the + and − controls.
+- [x] **INV-UI-026**: The inventory table shall show Purchased, Opened, Expires, and Removed columns, in that order, immediately after the Rating column and before the Uses column.
 - [x] **INV-UI-027**: While a product record has a `purchase`, the inventory table shall show the purchase's `date`, as stored in `YYYY-MM-DD` form, in that row's Purchased column.
 - [x] **INV-UI-028**: While a product record has an `opened`, `expires`, or `removed` date, the inventory table shall show that date, as stored in `YYYY-MM-DD` form, in that row's Opened, Expires, or Removed column respectively.
 - [x] **INV-UI-029**: While a product record has no `purchase`, the inventory table shall leave that row's Purchased cell empty.
@@ -63,7 +66,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 
 ## Size, Cost, and Rating
 
-- [x] **INV-UI-031**: The inventory table shall show Size, Cost, and Rating columns, in that order, immediately after the Product column and before the Overall Uses column.
+- [x] **INV-UI-031**: The inventory table shall show Size, Cost, and Rating columns, in that order, immediately after the Product column and before the Purchased column.
 - [x] **INV-UI-032**: While a product record has a `size` that satisfies the products record rules, the inventory table shall show in that row's Size column the size's `amount` written in its shortest decimal form, without trailing zeros, followed by a space and its `unit` (`1.7 fl oz`).
 - [x] **INV-UI-033**: While a product record has no `size`, or a `size` that does not satisfy the products record rules, the inventory table shall leave that row's Size cell empty.
 - [x] **INV-UI-034**: While a product record has a `purchase`, the inventory table shall show in that row's Cost column the purchase's `price` in the same format as the purchase list shows amounts (PURCH-LIST-009), such as `$32.00`.
