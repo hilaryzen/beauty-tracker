@@ -25,12 +25,12 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 
 ## Last-Updated Line
 
-- [ ] **INV-UI-061**: While at least one product record has an `updatedAt` that is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the inventory table shall show, on the row holding the Add product button and immediately before the Categories dropdown (or immediately before the Add product button when the dropdown is not shown), a line reading `Last updated: <time> — <product>`.
-- [ ] **INV-UI-062**: While no product record has an `updatedAt` that is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the inventory table shall not show the last-updated line.
-- [ ] **INV-UI-063**: The inventory table's last-updated line shall name the product record with the latest `updatedAt` that is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form among all product records, whatever tab is selected and whatever categories are checked.
-- [ ] **INV-UI-064**: If two or more product records share the latest `updatedAt`, then the inventory table's last-updated line shall name the one that comes later in `usage.json`.
-- [ ] **INV-UI-065**: The inventory table's last-updated line shall show the named record's `updatedAt` in the browser's time zone as month abbreviation, day, four-digit year, hour, and minute with AM or PM, such as `Dec 7, 2026, 9:14 AM`.
-- [ ] **INV-UI-066**: The inventory table's last-updated line shall show the named product as its name with shade, in the form the Product column uses (INV-UI-011, INV-UI-012).
+- [x] **INV-UI-061**: While at least one product record has an `updatedAt` that is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the inventory table shall show, on the row holding the Add product button and immediately before the Categories dropdown (or immediately before the Add product button when the dropdown is not shown), a line reading `Last updated: <time> — <product>`.
+- [x] **INV-UI-062**: While no product record has an `updatedAt` that is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the inventory table shall not show the last-updated line.
+- [x] **INV-UI-063**: The inventory table's last-updated line shall name the product record with the latest `updatedAt` that is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form among all product records, whatever tab is selected and whatever categories are checked.
+- [x] **INV-UI-064**: If two or more product records share the latest `updatedAt`, then the inventory table's last-updated line shall name the one that comes later in `usage.json`.
+- [x] **INV-UI-065**: The inventory table's last-updated line shall show the named record's `updatedAt` in the browser's time zone as month abbreviation, day, four-digit year, hour, and minute with AM or PM, such as `Dec 7, 2026, 9:14 AM`.
+- [x] **INV-UI-066**: The inventory table's last-updated line shall show the named product as its name with shade, in the form the Product column uses (INV-UI-011, INV-UI-012).
 
 ## Group Tabs
 
