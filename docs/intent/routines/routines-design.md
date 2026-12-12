@@ -102,7 +102,7 @@ With no routines configured — an empty `routines` object, or no `routines` key
 
 ## Logging a Routine
 
-The + control calls the usage segment's `addUsesToItems(productIds)` with the routine's full id array; − calls `removeUsesFromItems(productIds)`. The usage segment applies the ±1 to each product (never below 0) and saves the change in one request.
+The + control calls the usage segment's `addUsesToItems(productIds)` with the routine's full id array, in the routine's order; − calls `removeUsesFromItems(productIds)` the same way. Keeping the routine's order lets the inventory's last-updated line name the routine's last product (usage design, *Logging a Use*). The usage segment applies the ±1 to each product (never below 0) and saves the change in one request.
 
 ## Decisions & Alternatives
 
