@@ -9,7 +9,7 @@ prefix: INV
 
 The inventory segment answers "what do I already have in this category, and how much do I use it?" (HLD Goal 3) from one screen: the inventory table on the home page. It lists every product record with its details, purchase, and use counts, grouped by category, with the products in use first.
 
-The inventory owns how products are shown and ordered, not the data behind them. The products segment owns the record, its rules, and the product dialog (products design, *Product Record*). The purchases segment owns the `purchase` field (purchases design, *Purchase Field*). The usage segment owns the use counts and every change to them (usage design, *Logging a Use*). The inventory table reads all of these, and its +/- controls are the per-product way to log a use (HLD Goal 1).
+The inventory owns how products are shown and ordered, not the data behind them. The products segment owns the record, its rules, and the product dialog (products design, *Product Record*). The purchases segment owns the `purchase` field (purchases design, *Purchase Field*). The usage segment owns the use counts and every change to them (usage design, *Logging a Use*). The inventory table reads all of these, and its +/- controls are the per-product way to log a use (HLD Goal 1). Above the table, the last-updated line names the product that changed most recently and when, read from each record's `updatedAt` (products design, *Last Updated Time*).
 
 The table lists every product record, including products that are used up or gotten rid of (`Panned`, `Decluttered`; products design, *Product Status*). Status order sorts the products in use first and those no longer owned last, so the top of the table is what is owned now, and a product's history stays visible below.
 
@@ -27,6 +27,16 @@ The table lists every product record, including products that are used up or got
 - **Overall** — overall uses: the sum of all values in `uses`, plus `usesThisMonth`.
 - **+/- controls** — the shared `AddMinusButtons` (app-shell design, *Shared Controls*). + calls `useUsage().addUsesToItems([id])` and − calls `removeUsesFromItems([id])` with the row's product id. What a click changes, how it is saved, and how a failed save is reported belong to the usage segment (usage design, *Logging a Use*).
 - **Add product and edit buttons** — open the products segment's `ProductDialog`, to add a product or to edit that row's product.
+
+## Last-Updated Line
+
+A line of text on the row that holds the Categories dropdown and the Add product button, immediately before the Categories dropdown (or before the Add product button when the dropdown is not shown), reads `Last updated: <time> — <product>`, for example `Last updated: Dec 7, 2026, 9:14 AM — Hydro Grip Primer – Berry`.
+
+- **Which product** — the product record with the latest valid `updatedAt` among all product records, whatever tab is selected and whatever categories are checked: the line reports the last change to the data, not to the rows on screen. A record whose `updatedAt` is missing, not in `YYYY-MM-DDTHH:mm:ss.sssZ` form, or not a real time, such as `2026-13-45T99:00:00.000Z` (possible only by a hand edit), is skipped. If two records share the latest time (possible only by a hand edit), the one later in `usage.json` is named.
+- **Time** — the latest `updatedAt`, shown in the browser's time zone as month abbreviation, day, year, hour, and minute with AM or PM (`Dec 7, 2026, 9:14 AM`): the purchases page's date format with the time added.
+- **Product** — the product's name with its shade (products design, *Product Name with Shade*), as in the Product column.
+- **No time recorded** — when no product record has a valid `updatedAt`, the line is not shown.
+- **Freshness** — the line is computed from the products the home page loader returns, so it changes when the page's loaders revalidate after logging a use or saving a product. A purchase changed on the purchases page shows when the home page is next loaded.
 
 ## Sort Order
 
@@ -62,6 +72,10 @@ Rows are ordered first by `status`, in status order (`In Progress`, `Opened`, `B
 | Where the selected tab lives | The page URL's `group` search parameter | Component state | It survives loader revalidation, refresh, and bookmarks, and Back works. The cost is that choosing a tab reruns the home page loader: cheap for local JSON files, and if a data file cannot be read at that moment, the tab click shows the error page as any other reload would (*Simplicity over robustness*) |
 | Keyboard tab selection | Arrow keys move focus; Enter or Space selects | Arrow keys select the tab they reach | Each selection adds a history entry and reruns the loader, so selecting on arrow keys would leave one Back step for every tab passed over |
 | Groups with no products | Shown as a tab with an empty-group message | Hidden | The tab row follows `configs.json` exactly, so a new group appears as soon as it is created |
+| Last-updated line scope | The latest change among all products, on every tab and filter | The latest change among the rows shown | It answers "was my change saved, and when was the data last touched?", which a change to a product on another tab still answers |
+| Last-updated line placement | On the row with the Categories dropdown and Add product button, immediately before them | At the row's far left edge; a footer under the table; a column of times per row | The line is seen before the rows without adding a row of its own, and sitting beside the controls keeps it near the Add product button whose saves it reports. A column of times would widen an already wide table to answer a question about one row |
+| Last-updated time format | Month abbreviation, day, year, and time with AM or PM, in the browser's time zone | Relative time (`5 minutes ago`); `YYYY-MM-DD HH:mm` | Relative time goes stale on a page left open, since nothing re-renders it. Extending the purchases page's date format reads the same across pages |
+| No time recorded | The line is hidden | `Last updated: never` | Records saved before the field existed have no time, so "never" would be untrue |
 | Product dates in the table | Purchased, Opened, Expires, and Removed columns after Rating and before the use counts, in `YYYY-MM-DD` form, empty when absent | After the use counts; `Nov 7, 2026` as on the purchases page | The use counts sit beside the +/- controls that change them, so a click and the number it changes are next to each other. `YYYY-MM-DD` is compact across four columns and lines up row to row |
 | Size, cost, and rating in the table | Size, Cost, and Rating columns immediately after Product; notes are not shown | After the dates; a Notes column | Size, cost, and rating describe the product, so they sit with its name and brand, and cost beside size lets two products be compared at a glance. Notes run to several lines and would make rows uneven; they are read in the product dialog |
 | Cost column | The purchase price, in the purchases page's dollar format | Cost per use; a cost field on the product | The price is the one recorded cost (HLD *Purchase model*); showing it in the same format means it reads the same on both pages |
@@ -74,6 +88,8 @@ Rows are ordered first by `status`, in status order (`In Progress`, `Opened`, `B
 - src/features/inventory/inventory-table.tsx
 - src/features/usage/use-usage.ts
 - src/features/purchases/money.ts
+- src/features/purchases/format-date.ts
+- src/features/products/updated-at.ts
 - docs/intent/usage/usage-design.md
 - docs/intent/products/products-design.md
 - docs/intent/purchases/purchases-design.md

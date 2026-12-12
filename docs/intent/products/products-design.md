@@ -11,6 +11,8 @@ The products segment owns what a product is: its record, the categories that org
 
 Products does not depend on usage or purchases. It defines every field of the record and the values a new record starts with, but it never changes a count or a purchase on an existing record. Changing counts, including month rollover, belongs to the usage segment; recording a product's purchase belongs to the purchases segment. Editing a product touches only the fields products owns, so it needs neither rollover nor the current counts.
 
+Products also defines `updatedAt`, the time a record last changed through the app (HLD *Last-updated record*), and the one function that sets it (*Last Updated Time*). Each segment that changes a record calls that function in its own write, so products, usage, and purchases all set the field without depending on each other.
+
 ## Product Record
 
 Each product is a `Product` (`src/features/products/types.ts`) stored in `usage.json`:
@@ -33,6 +35,7 @@ Each product is a `Product` (`src/features/products/types.ts`) stored in `usage.
 | `currentMonth` | `"YYYY-MM"` | The month `usesThisMonth` counts | Usage |
 | `usesThisMonth` | integer | Use count for `currentMonth` | Usage |
 | `purchase` | object, optional | The product's purchase: date, optional store, and price in cents (purchases design, *Purchase Field*). Absent until a purchase is recorded | Purchases |
+| `updatedAt` | string, optional | When the record last changed through the app, as a UTC time with milliseconds in `YYYY-MM-DDTHH:mm:ss.sssZ` form, such as `2026-12-07T14:14:03.120Z` (*Last Updated Time*). Absent until the record first changes | Products, usage, and purchases, each when its own write changes the record |
 
 **Record rules.** Every record in `usage.json` satisfies:
 - `id` is an integer, unique across all records.
@@ -48,8 +51,17 @@ Each product is a `Product` (`src/features/products/types.ts`) stored in `usage.
 - `usesThisMonth` and every value in `uses` are integers ≥ 0.
 - Every key of `uses`, and `currentMonth`, has the form `YYYY-MM`.
 - `purchase`, when present, satisfies the purchases design's field rules.
+- `updatedAt`, when present, is a string in `YYYY-MM-DDTHH:mm:ss.sssZ` form.
 
 The `/api/products` route validates each product it saves against these rules. Logging and month rollover preserve them by construction, and the `/api/purchases` route validates each purchase it records.
+
+## Last Updated Time
+
+`stampUpdatedAt(records, ids, now)` (`src/features/products/updated-at.ts`) sets `updatedAt` on the records whose `id` is in `ids`, taking `ids` in order: the first gets `now`, and each one after it gets 1 ms more than the one before. So when one write changes several products, the last id the caller passes has the latest time. It changes no other field and no other record.
+
+Every write that changes a record through `/api/products`, `/api/usage` (POST), or `/api/purchases` calls it once, inside the same update queue as the change and before the single write of `usage.json`, with `now` read from the server's clock once the write's turn in the queue has begun — so a write applied after another never gets an earlier time, unless the clock is set back — and with the ids of the records the write changes, in the order the request lists them. Month rollover and renaming a category do not call it: rollover is not a change the user made, and a rename changes what a category is called, not the products in it.
+
+A request body never carries `updatedAt`; the server sets it, so a browser cannot set a time of its own. If the server's clock is set back, a later change can get an earlier time than an earlier change, and the inventory's last-updated line names the earlier change until the clock passes it (*Simplicity over robustness*).
 
 ## Product Status
 
@@ -132,8 +144,8 @@ Routines refer to products by `id`, so renaming a product updates its routine ca
 
 Inside one multi-file update holding `configs.json` and `usage.json` (data-store design, *Multi-file updates*), the `/api/products` route validates the body, including that its category is configured, and writes `usage.json` once:
 
-- **Add** — assigns `id` as the highest existing id plus 1 (0 if there are no products), sets `name`, `brand`, `category`, `status`, and each of `shade`, `opened`, `expires`, `removed`, `size`, `rating`, and `notes` that the body has, sets `uses` to `{}`, `currentMonth` to the server's current month, and `usesThisMonth` to 0, gives it no `purchase`, appends the record, and responds with the new `id`.
-- **Edit** — replaces `name`, `brand`, `category`, and `status`; sets each of `shade`, `opened`, `expires`, `removed`, `size`, `rating`, and `notes` to the body's value, or removes it when the body has none; and leaves every other field unchanged.
+- **Add** — assigns `id` as the highest existing id plus 1 (0 if there are no products), sets `name`, `brand`, `category`, `status`, and each of `shade`, `opened`, `expires`, `removed`, `size`, `rating`, and `notes` that the body has, sets `uses` to `{}`, `currentMonth` to the server's current month, and `usesThisMonth` to 0, gives it no `purchase`, sets `updatedAt` (*Last Updated Time*), appends the record, and responds with the new `id`.
+- **Edit** — replaces `name`, `brand`, `category`, and `status`; sets each of `shade`, `opened`, `expires`, `removed`, `size`, `rating`, and `notes` to the body's value, or removes it when the body has none; sets `updatedAt` (*Last Updated Time*), even when every saved value equals the stored one; and leaves every other field unchanged.
 
 The route reads and writes records through the data store, not through usage's loader, and applies no rollover. A record that has not rolled over yet rolls over the next time usage data is loaded. Because each write runs in the queues, overlapping adds each see the previous one's record and get different ids, and a category edit cannot remove the product's category between the check and the write.
 
@@ -232,6 +244,10 @@ An `/api/products` body is valid when it is a JSON object with the keys listed f
 | Starting values for counts | Products sets `uses`, `currentMonth`, and `usesThisMonth` on a new record | Usage fills them in on first load; store counts in a separate file | Keeps products independent of usage and needs no data migration. The cost is that products knows the names of the count fields |
 | Queues held by `/api/products` | `configs.json` and `usage.json` | `usage.json` only | The category check reads `configs.json`; without holding it, a category removed or renamed between the check and the write would leave the product in a category that is not configured (HLD *Cross-file writes*) |
 | No rollover on product writes | The route applies none | Call usage's rollover first | Calling it would make products depend on usage. Product writes never touch counts, so a record that has not rolled over is still correct |
+| Format of `updatedAt` | A UTC ISO 8601 string with milliseconds, as `Date.prototype.toISOString()` writes it | Milliseconds since 1970 as a number; local time without a zone | Readable in the file like the record's other dates, and the millisecond steps that order a multi-product change survive. UTC means a time zone change never makes an earlier change look later |
+| Where `updatedAt` is set | One function in products, called by each segment's own write | Each segment writes the field its own way; a data-store hook that stamps every write | Products defines the record, and usage and purchases already depend on it, so one function keeps the format and ordering rule in one place. A data-store hook could not tell rollover or a category rename from a user's change |
+| Order within one write | Each record 1 ms after the one before, in the order the request lists them | Every record gets the same time | The inventory's last-updated line names one product, and the order of the request is the only record of which product came last — the routine's last product, or a purchase's last item |
+| Saving a product with no changes | Sets `updatedAt` | Sets it only when a field changed | Pressing Save is a change made through the app, and the last-updated line confirms the save went through |
 | Product dialog placement | Modal dialog opened from the inventory table | Inline row editing; separate products page | Keeps one place to manage products, without crowding the table's logging controls or adding the app's first navigation |
 | Add response | The new product's `id` | `null`, leaving the caller to find the new record | A caller such as the purchase form needs to know which product it created; matching by name fails for duplicate products |
 | Product write route | New `/api/products` route | Extend `/api/usage` | `/api/usage` carries small logging changes with a strict body; keeping them apart leaves its validation unchanged |

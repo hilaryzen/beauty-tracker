@@ -175,6 +175,44 @@ describe("/api/products", () => {
     });
   });
 
+  describe("the time a product last changed", () => {
+    // @spec PROD-API-047
+    it("sets a new product's updatedAt to the server's current time", async () => {
+      await post(newProduct);
+      expect((await readData("usage.json")).at(-1).updatedAt).toBe(new Date(2026, 9, 26).toISOString());
+    });
+
+    // @spec PROD-API-048
+    it("sets an edited product's updatedAt to the server's current time", async () => {
+      await writeData("usage.json", [{ ...sampleUsage[0], updatedAt: "2026-10-01T00:00:00.000Z" }, ...sampleUsage.slice(1)]);
+      expect(await put(changes)).toBeNull();
+      const usage = await readData("usage.json");
+      expect(usage[0].updatedAt).toBe(new Date(2026, 9, 26).toISOString());
+      expect(usage.slice(1)).toEqual(sampleUsage.slice(1));
+    });
+
+    // @spec PROD-API-048
+    it("sets updatedAt even when every value in the body equals the stored value", async () => {
+      const { id, name, brand, category, status } = sampleUsage[1];
+      expect(await put({ id, name, brand, category, status })).toBeNull();
+      expect((await readData("usage.json"))[1].updatedAt).toBe(new Date(2026, 9, 26).toISOString());
+    });
+
+    // @spec PROD-UPD-004
+    it("reads the time for updatedAt after the write's turn in the usage.json queue begins", async () => {
+      const later = new Date(2026, 9, 26, 12);
+      const blocker = modifyFile<typeof sampleUsage>("usage.json", async (usage) => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        vi.setSystemTime(later);
+        return usage;
+      });
+      const result = put(changes);
+      await blocker;
+      await result;
+      expect((await readData("usage.json"))[0].updatedAt).toBe(later.toISOString());
+    });
+  });
+
   describe("editing a product", () => {
     // @spec PROD-API-004
     it("replaces the name, brand, and category of the matching record", async () => {

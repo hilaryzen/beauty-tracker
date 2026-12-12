@@ -127,4 +127,15 @@ describe("logging a routine", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(requestBody(fetchMock.mock.calls[0])).toEqual({ ids: [0, 1], delta: -1 });
   });
+
+  // @spec ROUT-LOG-003
+  it("lists the routine's product ids in the routine's order", async () => {
+    renderCards({ Evening: [2, 0, 1] });
+    fireEvent.click(within(await card("Evening")).getByRole("button", { name: "+" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(requestBody(fetchMock.mock.calls[0]).ids).toEqual([2, 0, 1]);
+    fireEvent.click(within(await card("Evening")).getByRole("button", { name: "-" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(requestBody(fetchMock.mock.calls[1]).ids).toEqual([2, 0, 1]);
+  });
 });

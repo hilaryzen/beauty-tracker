@@ -27,11 +27,35 @@ function statusPosition(item: Product) {
   return isStatus(item.status) ? statusRank(item.status) : STATUSES.length;
 }
 
+// The purchases page's date format with the time added, in the browser's time zone: `Dec 7, 2026, 9:14 AM`.
+const updatedFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+});
+
+const UPDATED_AT_FORM = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+// A real time in `YYYY-MM-DDTHH:mm:ss.sssZ` form writes back to the same string; `2026-13-45T…` does not.
+function updatedTime(item: Product) {
+  if (item.updatedAt === undefined || !UPDATED_AT_FORM.test(item.updatedAt)) return undefined;
+  const time = new Date(item.updatedAt);
+  return !Number.isNaN(time.getTime()) && time.toISOString() === item.updatedAt ? time : undefined;
+}
+
+/** The product with the latest real `updatedAt` among all products; on a tie, the later one in the file. */
+function lastUpdated(usage: Product[]) {
+  let latest: { item: Product; time: Date } | undefined;
+  for (const item of usage) {
+    const time = updatedTime(item);
+    if (time !== undefined && (latest === undefined || time.getTime() >= latest.time.getTime())) latest = { item, time };
+  }
+  return latest;
+}
+
 function overallUses(item: Product) {
   return Object.values(item.uses).reduce((sum, value) => sum + value, 0) + item.usesThisMonth;
 }
 
-// @spec INV-UI-001, INV-UI-002, INV-UI-003, INV-UI-004, INV-UI-005, INV-UI-006, INV-UI-007, INV-UI-008, INV-UI-009, INV-UI-010, INV-UI-011, INV-UI-012, INV-UI-013, INV-UI-014, INV-UI-015, INV-UI-016, INV-UI-017, INV-UI-018, INV-UI-019, INV-UI-020, INV-UI-021, INV-UI-022, INV-UI-023, INV-UI-024, INV-UI-025, INV-UI-026, INV-UI-027, INV-UI-028, INV-UI-029, INV-UI-030, INV-UI-031, INV-UI-032, INV-UI-033, INV-UI-034, INV-UI-035, INV-UI-036, INV-UI-037, INV-UI-038, INV-UI-039, INV-UI-040, INV-UI-041, INV-UI-042, INV-UI-043, INV-UI-044, INV-UI-045, INV-UI-046, INV-UI-047, INV-UI-048, INV-UI-049, INV-UI-050, INV-UI-051, INV-UI-052, INV-UI-053, INV-UI-054, INV-UI-055, INV-UI-056, INV-UI-057, INV-UI-058, INV-UI-059, INV-UI-060, INV-LOG-001, INV-LOG-002
+// @spec INV-UI-001, INV-UI-002, INV-UI-003, INV-UI-004, INV-UI-005, INV-UI-006, INV-UI-007, INV-UI-008, INV-UI-009, INV-UI-010, INV-UI-011, INV-UI-012, INV-UI-013, INV-UI-014, INV-UI-015, INV-UI-016, INV-UI-017, INV-UI-018, INV-UI-019, INV-UI-020, INV-UI-021, INV-UI-022, INV-UI-023, INV-UI-024, INV-UI-025, INV-UI-026, INV-UI-027, INV-UI-028, INV-UI-029, INV-UI-030, INV-UI-031, INV-UI-032, INV-UI-033, INV-UI-034, INV-UI-035, INV-UI-036, INV-UI-037, INV-UI-038, INV-UI-039, INV-UI-040, INV-UI-041, INV-UI-042, INV-UI-043, INV-UI-044, INV-UI-045, INV-UI-046, INV-UI-047, INV-UI-048, INV-UI-049, INV-UI-050, INV-UI-051, INV-UI-052, INV-UI-053, INV-UI-054, INV-UI-055, INV-UI-056, INV-UI-057, INV-UI-058, INV-UI-059, INV-UI-060, INV-UI-061, INV-UI-062, INV-UI-063, INV-UI-064, INV-UI-065, INV-UI-066, INV-LOG-001, INV-LOG-002
 export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
   const { addUsesToItems, removeUsesFromItems } = useUsage();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -61,6 +85,9 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
       return next;
     });
   }
+
+  // From every product, not just the rows shown: it reports the last change to the data.
+  const latest = lastUpdated(usage);
 
   const sortedUsage = useMemo(() => {
     // Every group's categories, in configured group order; no categories means one shared position.
@@ -102,7 +129,10 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
 
   return (
     <>
-    <Flex justify="flex-end" gap="2" mb="2">
+    <Flex justify="flex-end" align="center" gap="2" mb="2">
+      {latest !== undefined && (
+        <Text>Last updated: {updatedFormat.format(latest.time)} — {productName(latest.item)}</Text>
+      )}
       {categories !== undefined && (
         <Menu.Root closeOnSelect={false}>
           <Menu.Trigger asChild>

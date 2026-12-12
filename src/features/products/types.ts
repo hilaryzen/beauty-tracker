@@ -2,7 +2,7 @@ import type { ProductPurchase } from "@/features/purchases/types";
 import type { ProductSize } from "./product-details";
 import type { ProductStatus } from "./product-status";
 
-// @spec PROD-001, PROD-009, PROD-003, PROD-004, PROD-005, PROD-006, PROD-007, PROD-008
+// @spec PROD-001, PROD-009, PROD-003, PROD-004, PROD-005, PROD-006, PROD-007, PROD-008, PROD-013
 export type Product = {
   id: number,
   name: string,
@@ -28,5 +28,7 @@ export type Product = {
   currentMonth: string,
   usesThisMonth: number,
   /** Set only by the purchases segment. */
-  purchase?: ProductPurchase
+  purchase?: ProductPurchase,
+  /** When the record last changed through the app, as a UTC `YYYY-MM-DDTHH:mm:ss.sssZ` time; set only by `stampUpdatedAt`. */
+  updatedAt?: string
 }

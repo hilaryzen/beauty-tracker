@@ -2,6 +2,7 @@ import { chmod, rename } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataDir, readData, readRaw, sampleUsage, settle, writeData } from "@/test/data-dir";
 import { action } from "./api.purchases";
+import { modifyFile } from "@/utils/files.server";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
@@ -108,11 +109,21 @@ describe("/api/purchases", () => {
       await post(purchase);
       const saved = await readData("usage.json");
       for (const index of [0, 1]) {
-        const { purchase: _purchase, ...rest } = saved[index];
+        const { purchase: _purchase, updatedAt: _updatedAt, ...rest } = saved[index];
         expect(rest).toEqual(usage[index]);
       }
       expect(saved[2]).toEqual(usage[2]);
       expect(saved).toHaveLength(usage.length);
+    });
+
+    // @spec PURCH-API-037
+    it("stamps each item's product in items order, 1 ms apart", async () => {
+      await post(purchase);
+      const saved = await readData("usage.json");
+      const start = new Date(2026, 9, 26, 23, 30).getTime();
+      expect(saved[1].updatedAt).toBe(new Date(start).toISOString());
+      expect(saved[0].updatedAt).toBe(new Date(start + 1).toISOString());
+      expect(saved[2]).not.toHaveProperty("updatedAt");
     });
 
     // @spec PURCH-API-003
@@ -319,12 +330,56 @@ describe("/api/purchases editing and deleting", () => {
       await put(edit);
       const saved = await readData("usage.json");
       for (const index of [1, 2]) {
-        const { purchase: _saved, ...rest } = saved[index];
+        const { purchase: _saved, updatedAt: _updatedAt, ...rest } = saved[index];
         const { purchase: _before, ...expected } = records[index];
         expect(rest).toEqual(expected);
       }
       for (const index of [0, 3, 4]) expect(saved[index]).toEqual(records[index]);
       expect(saved).toHaveLength(records.length);
+    });
+
+    // @spec PURCH-API-038
+    it("stamps the products taken off the purchase first, then each item's product in items order", async () => {
+      await put({ ...edit, items: [{ productId: 1, price: 3900 }, { productId: 0, price: 100 }] });
+      const saved = await readData("usage.json");
+      const start = new Date(2026, 9, 26, 23, 30).getTime();
+      expect(saved[2].updatedAt).toBe(new Date(start).toISOString());
+      expect(saved[1].updatedAt).toBe(new Date(start + 1).toISOString());
+      expect(saved[0].updatedAt).toBe(new Date(start + 2).toISOString());
+      for (const index of [3, 4]) expect(saved[index]).not.toHaveProperty("updatedAt");
+    });
+
+    // @spec PURCH-API-038
+    it("stamps removed products in replaces order", async () => {
+      await put({ replaces: [2, 1], date: "2026-10-19", items: [{ productId: 0, price: 100 }] });
+      const saved = await readData("usage.json");
+      const start = new Date(2026, 9, 26, 23, 30).getTime();
+      expect(saved[2].updatedAt).toBe(new Date(start).toISOString());
+      expect(saved[1].updatedAt).toBe(new Date(start + 1).toISOString());
+      expect(saved[0].updatedAt).toBe(new Date(start + 2).toISOString());
+    });
+
+    // @spec PURCH-API-039
+    it("stamps every item's product even when its purchase is saved unchanged", async () => {
+      await put({ replaces: [1, 2], date: "2026-10-20", store: "Sephora", items: [{ productId: 1, price: 4200 }, { productId: 2, price: 0 }] });
+      const saved = await readData("usage.json");
+      const start = new Date(2026, 9, 26, 23, 30).getTime();
+      expect(saved[1].updatedAt).toBe(new Date(start).toISOString());
+      expect(saved[2].updatedAt).toBe(new Date(start + 1).toISOString());
+    });
+
+    // @spec PROD-UPD-004
+    it("reads the time for updatedAt after the write's turn in the usage.json queue begins", async () => {
+      const later = new Date(2026, 9, 26, 23, 45);
+      const blocker = modifyFile<typeof records>("usage.json", async (current) => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        vi.setSystemTime(later);
+        return current;
+      });
+      const result = put(edit);
+      await blocker;
+      await result;
+      expect((await readData("usage.json"))[1].updatedAt).toBe(new Date(later.getTime() + 1).toISOString());
     });
 
     // @spec PURCH-API-027
@@ -356,9 +411,20 @@ describe("/api/purchases editing and deleting", () => {
       const saved = await readData("usage.json");
       for (const index of [1, 2]) {
         const { purchase: _before, ...expected } = records[index];
-        expect(saved[index]).toEqual(expected);
+        const { updatedAt: _updatedAt, ...rest } = saved[index];
+        expect(rest).toEqual(expected);
       }
       for (const index of [0, 3, 4]) expect(saved[index]).toEqual(records[index]);
+    });
+
+    // @spec PURCH-API-040
+    it("stamps each named product in productIds order", async () => {
+      await del({ productIds: [2, 1] });
+      const saved = await readData("usage.json");
+      const start = new Date(2026, 9, 26, 23, 30).getTime();
+      expect(saved[2].updatedAt).toBe(new Date(start).toISOString());
+      expect(saved[1].updatedAt).toBe(new Date(start + 1).toISOString());
+      for (const index of [0, 3, 4]) expect(saved[index]).not.toHaveProperty("updatedAt");
     });
 
     // @spec PURCH-API-027
