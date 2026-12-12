@@ -99,7 +99,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 
 - [x] **ROUT-LOG-001**: When the user activates a routine card's + control, the system shall log a +1 current-month use for every product in that routine as one logging set (usage segment, USAGE-LOG-003 and USAGE-LOG-004).
 - [x] **ROUT-LOG-002**: When the user activates a routine card's − control, the system shall log a −1 current-month use for every product in that routine as one logging set (usage segment, USAGE-LOG-003 and USAGE-LOG-004).
-- [ ] **ROUT-LOG-003**: When the user activates a routine card's + or − control, the page shall list the routine's product ids in the logging request in the order the routine lists them.
+- [x] **ROUT-LOG-003**: When the user activates a routine card's + or − control, the page shall list the routine's product ids in the logging request in the order the routine lists them.
 
 ## Validation
 

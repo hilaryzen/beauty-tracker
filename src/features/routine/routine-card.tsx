@@ -14,7 +14,7 @@ function productLabel(usage: Product[], id: number) {
   return product ? productName(product) : `Unknown product (id ${id})`;
 }
 
-// @spec ROUT-UI-001, ROUT-UI-002, ROUT-UI-003, ROUT-UI-004, ROUT-UI-005, ROUT-UI-006, ROUT-UI-007, ROUT-LOG-001, ROUT-LOG-002
+// @spec ROUT-UI-001, ROUT-UI-002, ROUT-UI-003, ROUT-UI-004, ROUT-UI-005, ROUT-UI-006, ROUT-UI-007, ROUT-LOG-001, ROUT-LOG-002, ROUT-LOG-003
 export const RoutineCard = ({ usage, routines }: RoutineCardProps) => {
   const { addUsesToItems, removeUsesFromItems } = useUsage();
 
