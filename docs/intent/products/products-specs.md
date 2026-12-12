@@ -18,6 +18,14 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-010**: The system shall rank product statuses in the order `In Progress`, `Opened`, `Backlog`, `Panned`, `Decluttered`, first to last.
 - [x] **PROD-011**: The system shall treat a product record whose `status` is `Panned` or `Decluttered` as finished.
 - [x] **PROD-012**: The system shall treat a product record that has no `status`, or a `status` other than `Panned` or `Decluttered`, as not finished.
+- [ ] **PROD-013**: The system shall allow a product record to carry an optional `updatedAt` field, a string in `YYYY-MM-DDTHH:mm:ss.sssZ` form.
+
+## Last Updated Time
+
+- [ ] **PROD-UPD-001**: When `stampUpdatedAt` is called with a list of product ids and a time, the system shall set the `updatedAt` of the product record matching the id at position n of the list, counting from 0, to that time plus n milliseconds.
+- [ ] **PROD-UPD-002**: When `stampUpdatedAt` sets a product record's `updatedAt`, the system shall write the time in UTC as a string in `YYYY-MM-DDTHH:mm:ss.sssZ` form.
+- [ ] **PROD-UPD-003**: When `stampUpdatedAt` is called, the system shall leave every field other than `updatedAt` of the listed product records, and every product record not listed, unchanged.
+- [ ] **PROD-UPD-004**: When `/api/products`, `/api/usage`, or `/api/purchases` sets `updatedAt`, the system shall read the time it passes to `stampUpdatedAt` after the write's turn in the `usage.json` update queue has begun.
 
 ## Product Dialog
 
@@ -148,6 +156,8 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-API-044**: If `status` in a body to `/api/products` is not exactly, with matching capitalization, one of the strings `Backlog`, `Opened`, `In Progress`, `Panned`, or `Decluttered`, then the system shall treat the body as failing validation.
 - [x] **PROD-API-045**: When `/api/products` receives a POST whose body passes validation, the system shall give the new product record the body's `status`.
 - [x] **PROD-API-046**: When `/api/products` receives a PUT whose body passes validation, the system shall set the matching product record's `status` to the body's `status`.
+- [ ] **PROD-API-047**: When `/api/products` adds a product record, the system shall set its `updatedAt` to the server's current time (PROD-UPD-001).
+- [ ] **PROD-API-048**: When `/api/products` applies a PUT that passes validation, the system shall set that product record's `updatedAt` to the server's current time (PROD-UPD-001), including when every value in the body equals the value stored.
 
 ## Categories
 
