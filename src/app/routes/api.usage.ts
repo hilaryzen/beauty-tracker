@@ -1,5 +1,6 @@
 import type { Route } from "./+types/api.usage";
 import type { Product } from "@/features/products/types";
+import { stampUpdatedAt } from "@/features/products/updated-at";
 import { hasValidMonths, loadUsage, rollOver } from "@/features/usage/usage.server";
 import { modifyFile } from "@/utils/files.server";
 
@@ -41,19 +42,27 @@ function checkShape(body: unknown): string | undefined {
   if (delta !== 1 && delta !== -1) return "delta must be 1 or -1";
 }
 
-/** Applies the change to every listed product, never taking a count below 0. */
-// @spec PROD-002, USAGE-LOG-003, USAGE-LOG-006, USAGE-LOG-012
-function applyChange(usage: Product[], { ids, delta }: UsageChange): Product[] {
+/**
+ * Applies the change to every listed product, never taking a count below 0, and stamps the products
+ * whose count changed in the order `ids` lists them; a -1 that leaves a count at 0 stamps nothing.
+ */
+// @spec PROD-002, USAGE-LOG-003, USAGE-LOG-006, USAGE-LOG-012, USAGE-LOG-013, USAGE-LOG-014
+function applyChange(usage: Product[], { ids, delta }: UsageChange, now: Date): Product[] {
   const unknown = ids.find((id) => !usage.some((record) => record.id === id));
   if (unknown !== undefined) throw new ValidationError(`No product has id ${unknown}`);
-  return usage.map((record) =>
+  const changed = ids.filter((id) => {
+    const record = usage.find((candidate) => candidate.id === id)!;
+    return Math.max(0, record.usesThisMonth + delta) !== record.usesThisMonth;
+  });
+  const counted = usage.map((record) =>
     ids.includes(record.id)
       ? { ...record, usesThisMonth: Math.max(0, record.usesThisMonth + delta) }
       : record,
   );
+  return stampUpdatedAt(counted, changed, now);
 }
 
-// @spec USAGE-ROLL-007, USAGE-API-003, USAGE-API-007, USAGE-API-009, USAGE-API-010, USAGE-API-011, USAGE-API-012
+// @spec USAGE-ROLL-007, PROD-UPD-004, USAGE-API-003, USAGE-API-007, USAGE-API-009, USAGE-API-010, USAGE-API-011, USAGE-API-012
 export async function action({ request }: Route.ActionArgs) {
   let body: unknown;
   try {
@@ -67,7 +76,8 @@ export async function action({ request }: Route.ActionArgs) {
   try {
     await modifyFile<Product[]>("usage.json", (usage) => {
       if (!hasValidMonths(usage)) throw new Error("usage.json has a record with no valid currentMonth");
-      return applyChange(rollOver(usage), body as UsageChange);
+      // Read inside the queue, so a later change never gets an earlier time.
+      return applyChange(rollOver(usage), body as UsageChange, new Date());
     });
   } catch (error) {
     if (error instanceof ValidationError) return errorResponse(error.message, 400);
