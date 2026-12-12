@@ -2,6 +2,7 @@ import { chmod } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataDir, readData, sampleUsage, settle, writeData } from "@/test/data-dir";
 import { action, loader } from "./api.usage";
+import { modifyFile } from "@/utils/files.server";
 
 function post(body: unknown) {
   const request = new Request("http://localhost/api/usage", {
@@ -88,12 +89,70 @@ describe("/api/usage", () => {
   });
 
   // @spec USAGE-LOG-012
-  it("keeps every field other than the current-month count when logging a use", async () => {
+  it("keeps every field other than the current-month count and updatedAt when logging a use", async () => {
     const purchased = { ...sampleUsage[0], purchase: { date: "2026-10-02", store: "Sephora", price: 3200 } };
     await writeData("usage.json", [purchased, ...sampleUsage.slice(1)]);
     await post({ ids: [0], delta: 1 });
     const [saved] = await readData("usage.json");
-    expect(saved).toEqual({ ...purchased, usesThisMonth: purchased.usesThisMonth + 1 });
+    const { updatedAt: _updatedAt, ...rest } = saved;
+    expect(rest).toEqual({ ...purchased, usesThisMonth: purchased.usesThisMonth + 1 });
+  });
+
+  // @spec USAGE-LOG-013
+  it("stamps the changed products in the order ids lists them, 1 ms apart", async () => {
+    await writeData("usage.json", sampleUsage);
+    await post({ ids: [2, 0], delta: 1 });
+    const usage: typeof sampleUsage = await readData("usage.json");
+    const start = new Date(2026, 9, 26).getTime();
+    expect(usage[2].updatedAt).toBe(new Date(start).toISOString());
+    expect(usage[0].updatedAt).toBe(new Date(start + 1).toISOString());
+    expect(usage[1]).not.toHaveProperty("updatedAt");
+  });
+
+  // @spec USAGE-LOG-013, USAGE-LOG-014
+  it("stamps only the products a -1 changed, keeping them 1 ms apart", async () => {
+    // Product 1 is at 0, so the -1 leaves it unchanged.
+    const earlier = "2026-10-01T00:00:00.000Z";
+    await writeData("usage.json", [sampleUsage[0], { ...sampleUsage[1], updatedAt: earlier }, sampleUsage[2]]);
+    await post({ ids: [0, 1, 2], delta: -1 });
+    const usage: typeof sampleUsage = await readData("usage.json");
+    const start = new Date(2026, 9, 26).getTime();
+    expect(usage[0].updatedAt).toBe(new Date(start).toISOString());
+    expect(usage[1].updatedAt).toBe(earlier);
+    expect(usage[2].updatedAt).toBe(new Date(start + 1).toISOString());
+  });
+
+  // @spec USAGE-LOG-014
+  it("leaves updatedAt absent on a product a -1 left at 0", async () => {
+    await writeData("usage.json", sampleUsage);
+    await post({ ids: [1], delta: -1 });
+    const usage: typeof sampleUsage = await readData("usage.json");
+    expect(usage[1]).not.toHaveProperty("updatedAt");
+  });
+
+  // @spec PROD-UPD-004
+  it("reads the time for updatedAt after the write's turn in the usage.json queue begins", async () => {
+    await writeData("usage.json", sampleUsage);
+    const later = new Date(2026, 9, 26, 12);
+    const blocker = modifyFile<typeof sampleUsage>("usage.json", async (usage) => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      vi.setSystemTime(later);
+      return usage;
+    });
+    const result = post({ ids: [0], delta: 1 });
+    await blocker;
+    await result;
+    const usage: typeof sampleUsage = await readData("usage.json");
+    expect(usage[0].updatedAt).toBe(later.toISOString());
+  });
+
+  // @spec PROD-013
+  it("keeps a record's updatedAt through a GET", async () => {
+    const stamped = [{ ...sampleUsage[0], updatedAt: "2026-10-20T08:00:00.000Z" }, ...sampleUsage.slice(1)];
+    await writeData("usage.json", stamped);
+    const result = await get();
+    const records = result instanceof Response ? await result.json() : result;
+    expect(records[0].updatedAt).toBe("2026-10-20T08:00:00.000Z");
   });
 
   // @spec USAGE-LOG-003
