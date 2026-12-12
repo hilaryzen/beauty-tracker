@@ -3,6 +3,7 @@ import { isCleanName } from "@/features/products/category-rules";
 import { isProductSize, isRating, SIZE_UNITS } from "@/features/products/product-details";
 import { isStatus, STATUSES } from "@/features/products/product-status";
 import type { Product } from "@/features/products/types";
+import { stampUpdatedAt } from "@/features/products/updated-at";
 import { isCalendarDate } from "@/utils/calendar-date";
 import { modifyFiles } from "@/utils/files.server";
 import { thisMonth } from "@/utils/this-month";
@@ -89,7 +90,7 @@ function editProduct(usage: Product[], change: ProductChange): Product[] {
   });
 }
 
-// @spec PROD-API-006, PROD-API-010, PROD-API-013, PROD-API-014, PROD-API-015, PROD-API-016, PROD-API-017, PROD-API-018, PROD-API-019, PROD-API-020, PROD-API-028
+// @spec PROD-API-006, PROD-API-047, PROD-API-048, PROD-UPD-004, PROD-API-010, PROD-API-013, PROD-API-014, PROD-API-015, PROD-API-016, PROD-API-017, PROD-API-018, PROD-API-019, PROD-API-020, PROD-API-028
 export async function action({ request }: Route.ActionArgs) {
   const isEdit = request.method === "PUT";
   if (!isEdit && request.method !== "POST") return errorResponse("Method not allowed", 405);
@@ -113,11 +114,14 @@ export async function action({ request }: Route.ActionArgs) {
         throw new ValidationError(`Category "${category}" is not configured`);
       }
       const usage = await read<Product[]>("usage.json");
+      // Read inside the queue, so a later save never gets an earlier time.
+      const now = new Date();
       if (isEdit) {
-        await write("usage.json", editProduct(usage, body as ProductChange));
+        const change = body as ProductChange;
+        await write("usage.json", stampUpdatedAt(editProduct(usage, change), [change.id], now));
       } else {
         addedId = nextId(usage);
-        await write("usage.json", addProduct(usage, body as ProductFields));
+        await write("usage.json", stampUpdatedAt(addProduct(usage, body as ProductFields), [addedId], now));
       }
     });
     if (addedId !== undefined) return Response.json({ id: addedId });

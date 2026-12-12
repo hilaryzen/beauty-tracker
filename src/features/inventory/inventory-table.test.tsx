@@ -846,3 +846,83 @@ describe("inventory table category filter", () => {
     expect((await categoriesButton()).textContent).toBe("Categories (1)");
   });
 });
+
+describe("the last-updated line", () => {
+  // Stored times are built from local times, so the expected text does not depend on the test machine's time zone.
+  const at = (...parts: [number, number, number, number, number]) => new Date(...parts).toISOString();
+  const stamped = (times: Record<number, string>) =>
+    sampleUsage.map((product) => (product.id in times ? { ...product, updatedAt: times[product.id] } : product));
+
+  // The browser's formatter may put a narrow no-break space before AM or PM; any space matches.
+  function text(element: HTMLElement) {
+    return element.textContent!.replace(/\s/g, " ");
+  }
+
+  async function line() {
+    return screen.findByText(/^Last updated:/);
+  }
+
+  // @spec INV-UI-061, INV-UI-065
+  it("shows the time and product immediately before the Categories dropdown", async () => {
+    renderTable({ usage: stamped({ 0: at(2026, 11, 7, 9, 14) }), categories: sampleConfigs.categories });
+    const element = await line();
+    expect(text(element)).toBe("Last updated: Dec 7, 2026, 9:14 AM — Hydro Grip Primer");
+    expect(element.nextElementSibling).toBe(screen.getByRole("button", { name: "Categories" }));
+  });
+
+  // @spec INV-UI-061
+  it("shows the line immediately before the Add product button when there is no Categories dropdown", async () => {
+    renderTable({ usage: stamped({ 0: at(2026, 11, 7, 9, 14) }) });
+    expect((await line()).nextElementSibling).toBe(screen.getByRole("button", { name: "Add product" }));
+  });
+
+  // @spec INV-UI-062
+  it("hides the line when no product has an updatedAt", async () => {
+    renderTable();
+    await screen.findAllByRole("cell");
+    expect(screen.queryByText(/^Last updated:/)).not.toBeInTheDocument();
+  });
+
+  // @spec INV-UI-062
+  it("hides the line when every updatedAt is malformed or not a real time", async () => {
+    renderTable({ usage: stamped({ 0: "yesterday", 1: "2026-13-45T99:00:00.000Z", 2: "2026-12-07 09:14" }), categories: sampleConfigs.categories });
+    await screen.findAllByRole("cell");
+    expect(screen.queryByText(/^Last updated:/)).not.toBeInTheDocument();
+  });
+
+  // @spec INV-UI-063
+  it("names the latest change among all products, whatever the tab and checked categories", async () => {
+    // Product 0 (Primer, makeup) is latest but not shown on the skincare tab filtered to Cleanser.
+    renderTable(
+      { usage: stamped({ 0: at(2026, 11, 7, 9, 14), 2: at(2026, 11, 6, 8, 0) }), categories: sampleConfigs.categories },
+      "/?group=skincare&category=Cleanser",
+    );
+    expect(text(await line())).toBe("Last updated: Dec 7, 2026, 9:14 AM — Hydro Grip Primer");
+  });
+
+  // @spec INV-UI-063
+  it("skips an updatedAt that is not a real time", async () => {
+    renderTable({ usage: stamped({ 0: "2026-13-45T99:00:00.000Z", 1: at(2026, 11, 1, 10, 0) }), categories: sampleConfigs.categories });
+    expect(text(await line())).toBe("Last updated: Dec 1, 2026, 10:00 AM — Cushion Glass Original");
+  });
+
+  // @spec INV-UI-064
+  it("names the product later in usage.json when two share the latest time", async () => {
+    const time = at(2026, 11, 7, 9, 14);
+    renderTable({ usage: stamped({ 0: time, 2: time, 1: at(2026, 11, 1, 10, 0) }), categories: sampleConfigs.categories });
+    expect(text(await line())).toBe("Last updated: Dec 7, 2026, 9:14 AM — Blueberry Bounce Gentle Cleanser");
+  });
+
+  // @spec INV-UI-065
+  it("shows an afternoon time with PM", async () => {
+    renderTable({ usage: stamped({ 1: at(2026, 0, 5, 15, 7) }), categories: sampleConfigs.categories });
+    expect(text(await line())).toBe("Last updated: Jan 5, 2026, 3:07 PM — Cushion Glass Original");
+  });
+
+  // @spec INV-UI-066
+  it("names the product with its shade", async () => {
+    const usage = stamped({ 0: at(2026, 11, 7, 9, 14) }).map((product) => (product.id === 0 ? { ...product, shade: "Berry" } : product));
+    renderTable({ usage, categories: sampleConfigs.categories });
+    expect(text(await line())).toBe("Last updated: Dec 7, 2026, 9:14 AM — Hydro Grip Primer – Berry");
+  });
+});

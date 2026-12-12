@@ -26,7 +26,9 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **USAGE-LOG-009**: When a use is logged while an earlier POST to `/api/usage` is still in flight, the page shall send a new POST without cancelling the earlier one.
 - [x] **USAGE-LOG-010**: If a POST to `/api/usage` gets no response, then the page shall show an error notification stating that the change was not saved.
 - [x] **USAGE-LOG-011**: If a POST to `/api/usage` gets no response, then the page shall continue to show the last saved usage data.
-- [x] **USAGE-LOG-012**: When a logged use changes a product record, the system shall leave every field of the record other than `usesThisMonth` unchanged.
+- [x] **USAGE-LOG-012**: When a logged use changes a product record, the system shall leave every field of the record other than `usesThisMonth` and `updatedAt` unchanged.
+- [x] **USAGE-LOG-013**: When a POST to `/api/usage` changes the current-month use count of one or more product records, the system shall set `updatedAt` on those records, listed in the order the request's `ids` lists them, through `stampUpdatedAt` with the server's current time (PROD-UPD-001).
+- [x] **USAGE-LOG-014**: If a −1 change in a POST to `/api/usage` leaves a product's current-month use count at 0, then the system shall leave that product record's `updatedAt`, or its absence, unchanged.
 
 ## API
 

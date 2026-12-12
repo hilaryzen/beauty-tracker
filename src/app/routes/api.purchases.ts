@@ -1,6 +1,7 @@
 import type { Route } from "./+types/api.purchases";
 import { isCleanName } from "@/features/products/category-rules";
 import type { Product } from "@/features/products/types";
+import { stampUpdatedAt } from "@/features/products/updated-at";
 import type { ProductPurchase } from "@/features/purchases/types";
 import { isCalendarDate } from "@/utils/calendar-date";
 import { modifyFile } from "@/utils/files.server";
@@ -104,9 +105,12 @@ function checkOnePurchase(usage: Product[], ids: number[]) {
   }
 }
 
-/** Replaces the purchase on the products in `replaces` with the edited one. */
-// @spec PURCH-API-023, PURCH-API-024, PURCH-API-026, PURCH-API-035
-function applyEdit(usage: Product[], { replaces, date, store, items }: EditedPurchase): Product[] {
+/**
+ * Replaces the purchase on the products in `replaces` with the edited one. Stamps the products taken off
+ * the purchase first, then every item, so the purchase's last item has the latest time.
+ */
+// @spec PURCH-API-023, PURCH-API-024, PURCH-API-026, PURCH-API-035, PURCH-API-038, PURCH-API-039
+function applyEdit(usage: Product[], { replaces, date, store, items }: EditedPurchase, now: Date): Product[] {
   checkOnePurchase(usage, replaces);
   for (const { productId } of items) {
     const record = usage.find((candidate) => candidate.id === productId);
@@ -116,43 +120,50 @@ function applyEdit(usage: Product[], { replaces, date, store, items }: EditedPur
     }
   }
   const prices = new Map(items.map(({ productId, price }) => [productId, price]));
-  return usage.map((record) => {
+  const edited = usage.map((record) => {
     const price = prices.get(record.id);
     if (price !== undefined) return { ...record, purchase: purchaseOf(date, store, price) };
     return replaces.includes(record.id) ? withoutPurchase(record) : record;
   });
+  const removed = replaces.filter((id) => !prices.has(id));
+  return stampUpdatedAt(edited, [...removed, ...items.map(({ productId }) => productId)], now);
 }
 
-/** Removes the purchase from each named product. */
-// @spec PURCH-API-025, PURCH-API-026
-function applyDelete(usage: Product[], { productIds }: DeletedPurchase): Product[] {
+/** Removes the purchase from each named product, stamping them in `productIds` order. */
+// @spec PURCH-API-025, PURCH-API-026, PURCH-API-040
+function applyDelete(usage: Product[], { productIds }: DeletedPurchase, now: Date): Product[] {
   checkOnePurchase(usage, productIds);
-  return usage.map((record) => (productIds.includes(record.id) ? withoutPurchase(record) : record));
+  const deleted = usage.map((record) => (productIds.includes(record.id) ? withoutPurchase(record) : record));
+  return stampUpdatedAt(deleted, productIds, now);
 }
 
-/** Records the purchase on each item's product, rejecting unknown products and products already bought. */
-// @spec PURCH-API-001, PURCH-API-002, PURCH-API-012, PURCH-API-013
-function applyPurchase(usage: Product[], { date, store, items }: NewPurchase): Product[] {
+/**
+ * Records the purchase on each item's product, rejecting unknown products and products already bought,
+ * and stamps those products in item order.
+ */
+// @spec PURCH-API-001, PURCH-API-002, PURCH-API-012, PURCH-API-013, PURCH-API-037
+function applyPurchase(usage: Product[], { date, store, items }: NewPurchase, now: Date): Product[] {
   for (const { productId } of items) {
     const record = usage.find((candidate) => candidate.id === productId);
     if (!record) throw new ValidationError(`No product has id ${productId}`);
     if (record.purchase) throw new ValidationError(`${record.brand} ${record.name} already has a purchase`);
   }
   const prices = new Map(items.map(({ productId, price }) => [productId, price]));
-  return usage.map((record) => {
+  const bought = usage.map((record) => {
     const price = prices.get(record.id);
     if (price === undefined) return record;
     return { ...record, purchase: purchaseOf(date, store, price) };
   });
+  return stampUpdatedAt(bought, items.map(({ productId }) => productId), now);
 }
 
-const handlers: Record<string, { check: (body: unknown) => string | undefined; apply: (usage: Product[], body: never) => Product[] }> = {
+const handlers: Record<string, { check: (body: unknown) => string | undefined; apply: (usage: Product[], body: never, now: Date) => Product[] }> = {
   POST: { check: checkShape, apply: applyPurchase },
   PUT: { check: checkEditShape, apply: applyEdit },
   DELETE: { check: checkDeleteShape, apply: applyDelete },
 };
 
-// @spec PURCH-API-003, PURCH-API-015, PURCH-API-016, PURCH-API-017, PURCH-API-018, PURCH-API-019, PURCH-API-020, PURCH-API-021, PURCH-API-027, PURCH-API-036
+// @spec PURCH-API-003, PROD-UPD-004, PURCH-API-015, PURCH-API-016, PURCH-API-017, PURCH-API-018, PURCH-API-019, PURCH-API-020, PURCH-API-021, PURCH-API-027, PURCH-API-036
 export async function action({ request }: Route.ActionArgs) {
   const handler = handlers[request.method];
   if (!handler) return errorResponse("Method not allowed", 405);
@@ -168,7 +179,8 @@ export async function action({ request }: Route.ActionArgs) {
 
   try {
     // Checked inside the queue, so overlapping purchases see each other's writes.
-    await modifyFile<Product[]>("usage.json", (usage) => handler.apply(usage, body as never));
+    // The time is read inside the queue too, so a later write never gets an earlier time.
+    await modifyFile<Product[]>("usage.json", (usage) => handler.apply(usage, body as never, new Date()));
   } catch (error) {
     if (error instanceof ValidationError) return errorResponse(error.message, 400);
     console.error("Error saving usage.json:", error instanceof Error ? error.message : String(error));

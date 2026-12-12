@@ -19,7 +19,7 @@ When a month ends, each product's current count moves into its history. Rollover
 2. For each record whose `currentMonth` is earlier than the current month: add `usesThisMonth` to `uses[currentMonth]`, set `usesThisMonth` to 0, and set `currentMonth` to the current month.
 3. If any record changed, write `usage.json` before returning.
 
-Rollover and logging both change `usage.json` through the data store's per-file update queue (data-store design, *Serialized updates*), so a rollover and a click arriving together never overwrite each other. Both change only the count fields — `uses`, `currentMonth`, and `usesThisMonth`; every other field of a record, including fields other segments own such as `purchase`, is kept as it was.
+Rollover and logging both change `usage.json` through the data store's per-file update queue (data-store design, *Serialized updates*), so a rollover and a click arriving together never overwrite each other. Rollover changes only the count fields — `uses`, `currentMonth`, and `usesThisMonth` — and logging changes only `usesThisMonth` and `updatedAt`; every other field of a record, including fields other segments own such as `purchase`, is kept as it was. Rollover never sets `updatedAt`, since moving counts into history is not a change the user made (HLD *Last-updated record*).
 
 A record whose `currentMonth` equals or is later than the current month is left unchanged — rollover only moves counts forward, so a misset clock never rewrites history. Months with no app activity get no `uses` entry; a missing month means zero uses.
 
@@ -40,7 +40,8 @@ The route action, on the server, inside the `usage.json` update queue:
 1. Validates the body's shape (see API).
 2. Loads `usage.json` with rollover applied, and checks that every id matches a product.
 3. For each product whose `id` is in `ids`, adds `delta` to `usesThisMonth`, but never below 0 — a −1 on a product already at 0 leaves it at 0 while the other products in the request still decrease.
-4. Writes `usage.json` once.
+4. Sets `updatedAt` on the products whose `usesThisMonth` changed, in the order `ids` lists them, with the products segment's `stampUpdatedAt` (products design, *Last Updated Time*). A product a −1 left at 0 did not change, so it keeps its `updatedAt`. For a routine, `ids` is the routine's products in order (routines design, *Logging a Routine*), so the last product the routine lists that changed gets the latest time.
+5. Writes `usage.json` once.
 
 After a successful save, `useUsage` revalidates the page's loaders, so the home page re-reads the file and re-renders.
 
@@ -71,6 +72,7 @@ A POST body is valid when `ids` is a non-empty array of distinct integers that e
 | Rollover write failure | Loading fails with an error | Serve rolled-over data unsaved and retry next load | Unsaved rollover would show history that vanishes on reload |
 | Duplicate ids in a logging request | Rejected as invalid | Count each occurrence; count once | No caller has a reason to send one — routines may not list a product twice — so a duplicate signals a bug |
 | Save failure feedback | Error notification; page keeps last saved data | Silent failure; optimistic update with rollback | The user must know a use wasn't recorded; showing saved data needs no rollback logic |
+| `updatedAt` on a −1 at 0 | Left as it was | Set it, since the click was received | Nothing about the product changed, so naming it as the last change would point at a product that is the same as before |
 | Typed count corrections | None; the +/- controls are the only way to change a count | A typed count in the inventory table or product dialog | One write path for counts keeps them trustworthy. The cost is that a large miscount takes many clicks. Closed months stay as recorded, so cost per use cannot change by accident |
 
 ## References
