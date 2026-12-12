@@ -25,7 +25,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-UPD-001**: When `stampUpdatedAt` is called with a list of product ids and a time, the system shall set the `updatedAt` of the product record matching the id at position n of the list, counting from 0, to that time plus n milliseconds.
 - [x] **PROD-UPD-002**: When `stampUpdatedAt` sets a product record's `updatedAt`, the system shall write the time in UTC as a string in `YYYY-MM-DDTHH:mm:ss.sssZ` form.
 - [x] **PROD-UPD-003**: When `stampUpdatedAt` is called, the system shall leave every field other than `updatedAt` of the listed product records, and every product record not listed, unchanged.
-- [ ] **PROD-UPD-004**: When `/api/products`, `/api/usage`, or `/api/purchases` sets `updatedAt`, the system shall read the time it passes to `stampUpdatedAt` after the write's turn in the `usage.json` update queue has begun.
+- [x] **PROD-UPD-004**: When `/api/products`, `/api/usage`, or `/api/purchases` sets `updatedAt`, the system shall read the time it passes to `stampUpdatedAt` after the write's turn in the `usage.json` update queue has begun.
 
 ## Product Dialog
 
