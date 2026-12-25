@@ -26,6 +26,9 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-UPD-002**: When `stampUpdatedAt` sets a product record's `updatedAt`, the system shall write the time in UTC as a string in `YYYY-MM-DDTHH:mm:ss.sssZ` form.
 - [x] **PROD-UPD-003**: When `stampUpdatedAt` is called, the system shall leave every field other than `updatedAt` of the listed product records, and every product record not listed, unchanged.
 - [x] **PROD-UPD-004**: When `/api/products`, `/api/usage`, or `/api/purchases` sets `updatedAt`, the system shall read the time it passes to `stampUpdatedAt` after the write's turn in the `usage.json` update queue has begun.
+- [x] **PROD-UPD-005**: When `updatedTime` is given a product record whose `updatedAt` is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the system shall return that time.
+- [x] **PROD-UPD-006**: When `updatedTime` is given a product record whose `updatedAt` is missing, not in `YYYY-MM-DDTHH:mm:ss.sssZ` form, or not a real time, the system shall return no time.
+- [x] **PROD-UPD-007**: When `formatUpdatedAt` is given a time, the system shall write it in the browser's time zone as month abbreviation, day, four-digit year, hour, and minute with AM or PM, such as `Dec 7, 2026, 9:14 AM`.
 
 ## Product Dialog
 
@@ -78,6 +81,11 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-EDIT-047**: While no status is chosen in the product dialog, the dialog shall disable Save.
 - [x] **PROD-EDIT-048**: When the user chooses a status in the product dialog, the dialog shall leave the date opened, date expiring, and date removed pickers unchanged.
 - [x] **PROD-EDIT-049**: While no status is chosen in the product dialog, the status dropdown shall show the placeholder `Status`.
+- [x] **PROD-EDIT-050**: When the product dialog opens to edit a product for which `updatedTime` returns a time, the dialog shall show a last-updated line reading `Last updated: <time>`, with the time written by `formatUpdatedAt`.
+- [x] **PROD-EDIT-051**: The product dialog shall show its last-updated line in the dialog's header, after its title, so the line stays in view while the form scrolls.
+- [x] **PROD-EDIT-052**: When the product dialog opens to edit a product for which `updatedTime` returns no time, the dialog shall not show a last-updated line.
+- [x] **PROD-EDIT-053**: When the product dialog opens to add a product, the dialog shall not show a last-updated line.
+- [x] **PROD-EDIT-054**: While the product dialog is open, the dialog's last-updated line shall show the time the product had when the dialog opened.
 
 ## Saving a Product
 

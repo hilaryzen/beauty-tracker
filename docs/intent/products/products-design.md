@@ -63,6 +63,8 @@ Every write that changes a record through `/api/products`, `/api/usage` (POST), 
 
 A request body never carries `updatedAt`; the server sets it, so a browser cannot set a time of its own. If the server's clock is set back, a later change can get an earlier time than an earlier change, and the inventory's last-updated line names the earlier change until the clock passes it (*Simplicity over robustness*).
 
+**Reading a stored time.** `updatedTime(product)` (`src/features/products/updated-at.ts`) returns the record's time when its `updatedAt` is in `YYYY-MM-DDTHH:mm:ss.sssZ` form and is a real time, and nothing otherwise: a value that is missing, in another form, or not a real time, such as `2026-13-45T99:00:00.000Z` (possible only by a hand edit), counts as no time. `formatUpdatedAt(time)` writes a time in the browser's time zone as month abbreviation, day, year, hour, and minute with AM or PM (`Dec 7, 2026, 9:14 AM`). The product dialog and the inventory's last-updated line (inventory design, *Last-Updated Line*) both use them, so a stored time is accepted and shown the same way in both.
+
 ## Product Status
 
 Every product has exactly one status, set by the user in the product dialog:
@@ -91,6 +93,7 @@ Where a page shows a product's name, it shows the name followed by ` – ` (spac
 
 ```
 ┌─ Edit product ──────────────────┐
+│ Last updated: Dec 7, 2026, 9:14 AM
 │ Name              [___________] │
 │ Shade             [___________] │
 │ Brand             [___________] │
@@ -118,6 +121,8 @@ Size, rating, and notes are optional and shown after the date pickers, in that o
 - **Size** is an amount text input followed by a unit dropdown offering `oz`, `fl oz`, `g`, and `mL` and no blank option, showing the placeholder `Unit` until one is chosen. The amount accepts digits with an optional decimal point and at most two decimal places (`2`, `1.7`, `.5`, `7.50`); surrounding whitespace is ignored. An amount that does not match this form, or is 0, is marked invalid. When the amount is blank the product has no size, whatever unit is chosen. When editing, the amount starts as the stored number written without trailing zeros (`1.7`).
 - **Rating** is a dropdown offering blank, 1, 2, 3, 4, and 5.
 - **Notes** is a multi-line text input. Line breaks inside the notes are kept; whitespace at the start and end is trimmed.
+
+**Last updated.** When editing, a line of muted text in the dialog's header, directly under its title, reads `Last updated: <time>`, for example `Last updated: Dec 7, 2026, 9:14 AM`, with the product's own `updatedAt` read and written as in *Last Updated Time*. It shows the time the product had when the dialog opened. The line is not shown when adding, or when the product has no time.
 
 Category is a dropdown of the configured categories, listed under their groups in configured order, ending with a "New category" option. Two products may have the same name and brand, so a repurchase can be tracked separately.
 
@@ -247,6 +252,9 @@ An `/api/products` body is valid when it is a JSON object with the keys listed f
 | Format of `updatedAt` | A UTC ISO 8601 string with milliseconds, as `Date.prototype.toISOString()` writes it | Milliseconds since 1970 as a number; local time without a zone | Readable in the file like the record's other dates, and the millisecond steps that order a multi-product change survive. UTC means a time zone change never makes an earlier change look later |
 | Where `updatedAt` is set | One function in products, called by each segment's own write | Each segment writes the field its own way; a data-store hook that stamps every write | Products defines the record, and usage and purchases already depend on it, so one function keeps the format and ordering rule in one place. A data-store hook could not tell rollover or a category rename from a user's change |
 | Order within one write | Each record 1 ms after the one before, in the order the request lists them | Every record gets the same time | The inventory's last-updated line names one product, and the order of the request is the only record of which product came last — the routine's last product, or a purchase's last item |
+| Where a stored time is read and formatted | `updatedTime()` and `formatUpdatedAt()` in products, used by the product dialog and the inventory | Each page checks and formats the time its own way | Products defines the field, and the inventory already depends on products, so one check and one format keep the two places from disagreeing about which times are real or how they read |
+| Last-updated line in the product dialog | Muted text in the header under the title when editing, hidden when the product has no time | At the top of the scrolling form; under the form, beside Cancel and Save; `Last updated: never` when there is no time | Under the title it is read before the fields and stays in view while the form scrolls, as the inventory's line is read before the rows, and it is set apart from the fields because it cannot be edited. Records saved before the field existed have no time, so "never" would be untrue, as in the inventory |
+| Time shown while the dialog is open | The time the product had when the dialog opened | Follow the stored time as the page's loaders revalidate | The dialog is modal, so only another browser tab can change the product while it is open, and the fields do not follow such a change either. Saving closes the dialog, so the new time shows the next time it opens |
 | Saving a product with no changes | Sets `updatedAt` | Sets it only when a field changed | Pressing Save is a change made through the app, and the last-updated line confirms the save went through |
 | Product dialog placement | Modal dialog opened from the inventory table | Inline row editing; separate products page | Keeps one place to manage products, without crowding the table's logging controls or adding the app's first navigation |
 | Add response | The new product's `id` | `null`, leaving the caller to find the new record | A caller such as the purchase form needs to know which product it created; matching by name fails for duplicate products |

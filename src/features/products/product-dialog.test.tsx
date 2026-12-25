@@ -1217,3 +1217,69 @@ describe("when a save fails", () => {
     },
   );
 });
+
+describe("the last-updated line", () => {
+  // Stored times are built from local times, so the expected text does not depend on the test machine's time zone.
+  const at = (...parts: [number, number, number, number, number]) => new Date(...parts).toISOString();
+
+  // The browser's formatter may put a narrow no-break space before AM or PM; any space matches.
+  function text(element: HTMLElement) {
+    return element.textContent!.replace(/\s/g, " ");
+  }
+
+  // @spec PROD-EDIT-050
+  it("shows the product's own time when editing", async () => {
+    renderDialog({ product: { ...primer, updatedAt: at(2026, 11, 7, 9, 14) } });
+    await dialogReady();
+    expect(text(screen.getByText(/^Last updated:/))).toBe("Last updated: Dec 7, 2026, 9:14 AM");
+  });
+
+  // @spec PROD-EDIT-051
+  it("shows the line in the dialog's header, after the title", async () => {
+    renderDialog({ product: { ...primer, updatedAt: at(2026, 11, 7, 9, 14) } });
+    await dialogReady();
+    const line = screen.getByText(/^Last updated:/);
+    const title = screen.getByRole("heading", { name: "Edit product" });
+    const header = title.closest<HTMLElement>(".chakra-dialog__header");
+    expect(header).not.toBeNull();
+    expect(header).toContainElement(line);
+    expect(header).not.toContainElement(screen.getByLabelText("Name"));
+    expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // @spec PROD-EDIT-052
+  it.each([
+    ["has no updatedAt", undefined],
+    ["has a malformed updatedAt", "yesterday"],
+    ["has an updatedAt that is not a real time", "2026-13-45T99:00:00.000Z"],
+  ])("hides the line when the product %s", async (_label, updatedAt) => {
+    renderDialog({ product: { ...primer, updatedAt } });
+    await dialogReady();
+    expect(screen.queryByText(/^Last updated:/)).not.toBeInTheDocument();
+  });
+
+  // @spec PROD-EDIT-053
+  it("hides the line when adding a product", async () => {
+    renderDialog();
+    await dialogReady();
+    expect(screen.queryByText(/^Last updated:/)).not.toBeInTheDocument();
+  });
+
+  // @spec PROD-EDIT-054
+  it("keeps the time the product had when the dialog opened", async () => {
+    const opened = { ...primer, updatedAt: at(2026, 11, 7, 9, 14) };
+    function Page() {
+      const [product, setProduct] = useState(opened);
+      return (
+        <>
+          <button onClick={() => setProduct({ ...opened, updatedAt: at(2026, 11, 8, 10, 0) })}>Touch</button>
+          <ProductDialog open product={product} categories={sampleConfigs.categories} onClose={() => {}} />
+        </>
+      );
+    }
+    renderPage(Page, () => ({}));
+    await dialogReady();
+    fireEvent.click(screen.getByRole("button", { name: "Touch", hidden: true }));
+    await waitFor(() => expect(text(screen.getByText(/^Last updated:/))).toBe("Last updated: Dec 7, 2026, 9:14 AM"));
+  });
+});
