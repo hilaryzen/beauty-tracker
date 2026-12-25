@@ -26,9 +26,9 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-UPD-002**: When `stampUpdatedAt` sets a product record's `updatedAt`, the system shall write the time in UTC as a string in `YYYY-MM-DDTHH:mm:ss.sssZ` form.
 - [x] **PROD-UPD-003**: When `stampUpdatedAt` is called, the system shall leave every field other than `updatedAt` of the listed product records, and every product record not listed, unchanged.
 - [x] **PROD-UPD-004**: When `/api/products`, `/api/usage`, or `/api/purchases` sets `updatedAt`, the system shall read the time it passes to `stampUpdatedAt` after the write's turn in the `usage.json` update queue has begun.
-- [ ] **PROD-UPD-005**: When `updatedTime` is given a product record whose `updatedAt` is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the system shall return that time.
-- [ ] **PROD-UPD-006**: When `updatedTime` is given a product record whose `updatedAt` is missing, not in `YYYY-MM-DDTHH:mm:ss.sssZ` form, or not a real time, the system shall return no time.
-- [ ] **PROD-UPD-007**: When `formatUpdatedAt` is given a time, the system shall write it in the browser's time zone as month abbreviation, day, four-digit year, hour, and minute with AM or PM, such as `Dec 7, 2026, 9:14 AM`.
+- [x] **PROD-UPD-005**: When `updatedTime` is given a product record whose `updatedAt` is a real UTC time in `YYYY-MM-DDTHH:mm:ss.sssZ` form, the system shall return that time.
+- [x] **PROD-UPD-006**: When `updatedTime` is given a product record whose `updatedAt` is missing, not in `YYYY-MM-DDTHH:mm:ss.sssZ` form, or not a real time, the system shall return no time.
+- [x] **PROD-UPD-007**: When `formatUpdatedAt` is given a time, the system shall write it in the browser's time zone as month abbreviation, day, four-digit year, hour, and minute with AM or PM, such as `Dec 7, 2026, 9:14 AM`.
 
 ## Product Dialog
 
