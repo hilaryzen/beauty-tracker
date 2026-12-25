@@ -1240,9 +1240,10 @@ describe("the last-updated line", () => {
     await dialogReady();
     const line = screen.getByText(/^Last updated:/);
     const title = screen.getByRole("heading", { name: "Edit product" });
-    const header = title.closest('[data-part="header"]');
+    const header = title.closest<HTMLElement>(".chakra-dialog__header");
     expect(header).not.toBeNull();
     expect(header).toContainElement(line);
+    expect(header).not.toContainElement(screen.getByLabelText("Name"));
     expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
