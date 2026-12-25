@@ -81,11 +81,11 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **PROD-EDIT-047**: While no status is chosen in the product dialog, the dialog shall disable Save.
 - [x] **PROD-EDIT-048**: When the user chooses a status in the product dialog, the dialog shall leave the date opened, date expiring, and date removed pickers unchanged.
 - [x] **PROD-EDIT-049**: While no status is chosen in the product dialog, the status dropdown shall show the placeholder `Status`.
-- [ ] **PROD-EDIT-050**: When the product dialog opens to edit a product for which `updatedTime` returns a time, the dialog shall show a last-updated line reading `Last updated: <time>`, with the time written by `formatUpdatedAt`.
-- [ ] **PROD-EDIT-051**: The product dialog shall show its last-updated line in the dialog's header, after its title, so the line stays in view while the form scrolls.
-- [ ] **PROD-EDIT-052**: When the product dialog opens to edit a product for which `updatedTime` returns no time, the dialog shall not show a last-updated line.
-- [ ] **PROD-EDIT-053**: When the product dialog opens to add a product, the dialog shall not show a last-updated line.
-- [ ] **PROD-EDIT-054**: While the product dialog is open, the dialog's last-updated line shall show the time the product had when the dialog opened.
+- [x] **PROD-EDIT-050**: When the product dialog opens to edit a product for which `updatedTime` returns a time, the dialog shall show a last-updated line reading `Last updated: <time>`, with the time written by `formatUpdatedAt`.
+- [x] **PROD-EDIT-051**: The product dialog shall show its last-updated line in the dialog's header, after its title, so the line stays in view while the form scrolls.
+- [x] **PROD-EDIT-052**: When the product dialog opens to edit a product for which `updatedTime` returns no time, the dialog shall not show a last-updated line.
+- [x] **PROD-EDIT-053**: When the product dialog opens to add a product, the dialog shall not show a last-updated line.
+- [x] **PROD-EDIT-054**: While the product dialog is open, the dialog's last-updated line shall show the time the product had when the dialog opened.
 
 ## Saving a Product
 

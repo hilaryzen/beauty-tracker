@@ -1,9 +1,10 @@
-import { Button, CloseButton, Dialog, Field, HStack, Input, NativeSelect, Portal, Stack, Textarea } from "@chakra-ui/react";
+import { Button, CloseButton, Dialog, Field, HStack, Input, NativeSelect, Portal, Stack, Text, Textarea } from "@chakra-ui/react";
 import { type FormEvent, useState } from "react";
 import { today } from "@/utils/today";
 import { formatAmount, isProductSize, isRating, parseSizeAmount, SIZE_UNITS } from "./product-details";
 import { isStatus, STATUSES } from "./product-status";
 import type { Product } from "./types";
+import { formatUpdatedAt, updatedTime } from "./updated-at";
 import { type Categories, findCategory, useProductEditor } from "./use-product-editor";
 
 const NEW_CATEGORY = "__new_category__";
@@ -234,6 +235,14 @@ function ProductForm({ product, categories, saving, onSavingChange, onClose, onS
   );
 }
 
+// Mounted only while the dialog is open, so it keeps the time the product had when the dialog opened.
+// @spec PROD-EDIT-050, PROD-EDIT-051, PROD-EDIT-052, PROD-EDIT-053, PROD-EDIT-054
+function LastUpdated({ product }: { product?: Product }) {
+  const [time] = useState(() => (product ? updatedTime(product) : undefined));
+  if (time === undefined) return null;
+  return <Text textStyle="sm" color="fg.muted">Last updated: {formatUpdatedAt(time)}</Text>;
+}
+
 // @spec PROD-EDIT-003, PROD-EDIT-015, PROD-EDIT-016, PROD-EDIT-017
 export const ProductDialog = ({ open, product, categories, onClose, onSaved }: ProductDialogProps) => {
   const [saving, setSaving] = useState(false);
@@ -254,7 +263,10 @@ export const ProductDialog = ({ open, product, categories, onClose, onSaved }: P
         <Dialog.Positioner>
           <Dialog.Content>
             <Dialog.Header>
-              <Dialog.Title>{product ? "Edit product" : "Add product"}</Dialog.Title>
+              <Stack gap="1">
+                <Dialog.Title>{product ? "Edit product" : "Add product"}</Dialog.Title>
+                <LastUpdated product={product} />
+              </Stack>
             </Dialog.Header>
             <ProductForm
               product={product}
