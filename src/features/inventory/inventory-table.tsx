@@ -6,6 +6,7 @@ import { productName } from "@/features/products/product-name";
 import { isStatus, statusRank, STATUSES } from "@/features/products/product-status";
 import { formatDollars } from "@/features/purchases/money";
 import type { Product } from "@/features/products/types";
+import { formatUpdatedAt, updatedTime } from "@/features/products/updated-at";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useUsage } from "@/features/usage/use-usage";
@@ -25,20 +26,6 @@ const groupTab = (index: number) => `${GROUP_TAB_PREFIX}${index}`;
 // A missing or unrecognized status can only come from a hand edit; all such products share one position, after Decluttered.
 function statusPosition(item: Product) {
   return isStatus(item.status) ? statusRank(item.status) : STATUSES.length;
-}
-
-// The purchases page's date format with the time added, in the browser's time zone: `Dec 7, 2026, 9:14 AM`.
-const updatedFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
-});
-
-const UPDATED_AT_FORM = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-
-// A real time in `YYYY-MM-DDTHH:mm:ss.sssZ` form writes back to the same string; `2026-13-45T…` does not.
-function updatedTime(item: Product) {
-  if (item.updatedAt === undefined || !UPDATED_AT_FORM.test(item.updatedAt)) return undefined;
-  const time = new Date(item.updatedAt);
-  return !Number.isNaN(time.getTime()) && time.toISOString() === item.updatedAt ? time : undefined;
 }
 
 /** The product with the latest real `updatedAt` among all products; on a tie, the later one in the file. */
@@ -131,7 +118,7 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
     <>
     <Flex justify="flex-end" align="center" gap="2" mb="2">
       {latest !== undefined && (
-        <Text>Last updated: {updatedFormat.format(latest.time)} — {productName(latest.item)}</Text>
+        <Text>Last updated: {formatUpdatedAt(latest.time)} — {productName(latest.item)}</Text>
       )}
       {categories !== undefined && (
         <Menu.Root closeOnSelect={false}>
