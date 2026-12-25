@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleUsage } from "@/test/data-dir";
-import { stampUpdatedAt } from "./updated-at";
+import { formatUpdatedAt, stampUpdatedAt, updatedTime } from "./updated-at";
 
 const now = new Date(Date.UTC(2026, 11, 7, 14, 14, 3, 120));
 
@@ -36,5 +36,38 @@ describe("stampUpdatedAt", () => {
     expect(stamped[0]).toEqual(sampleUsage[0]);
     expect(stamped[2]).toEqual(sampleUsage[2]);
     expect(stamped).toHaveLength(sampleUsage.length);
+  });
+});
+
+describe("updatedTime", () => {
+  const withTime = (updatedAt?: string) => ({ ...sampleUsage[0], updatedAt });
+
+  // @spec PROD-UPD-005
+  it("returns the stored time when it is a real UTC time in YYYY-MM-DDTHH:mm:ss.sssZ form", () => {
+    expect(updatedTime(withTime("2026-12-07T14:14:03.120Z"))).toEqual(new Date(Date.UTC(2026, 11, 7, 14, 14, 3, 120)));
+  });
+
+  // @spec PROD-UPD-006
+  it.each([
+    ["missing", undefined],
+    ["not a time", "yesterday"],
+    ["without milliseconds", "2026-12-07T14:14:03Z"],
+    ["with a space instead of T", "2026-12-07 14:14:03.120Z"],
+    ["with an offset instead of Z", "2026-12-07T14:14:03.120+01:00"],
+    ["not a real time", "2026-13-45T99:00:00.000Z"],
+    ["not a real day", "2026-02-30T10:00:00.000Z"],
+  ])("returns no time when updatedAt is %s", (_label, updatedAt) => {
+    expect(updatedTime(withTime(updatedAt))).toBeUndefined();
+  });
+});
+
+describe("formatUpdatedAt", () => {
+  // The browser's formatter may put a narrow no-break space before AM or PM; any space matches.
+  const spaced = (text: string) => text.replace(/\s/g, " ");
+
+  // @spec PROD-UPD-007
+  it("writes a time in the local time zone as month, day, year, hour, and minute with AM or PM", () => {
+    expect(spaced(formatUpdatedAt(new Date(2026, 11, 7, 9, 14)))).toBe("Dec 7, 2026, 9:14 AM");
+    expect(spaced(formatUpdatedAt(new Date(2026, 0, 5, 15, 7)))).toBe("Jan 5, 2026, 3:07 PM");
   });
 });
