@@ -127,7 +127,7 @@ describe("inventory table display", () => {
     // The unlabeled last column holds the + and − controls.
     const cells = within(await row("Hydro Grip Primer")).getAllByRole("cell");
     expect(within(cells[at + 3]).getByRole("button", { name: "+" })).toBeInTheDocument();
-    expect(within(cells[at + 3]).getByRole("button", { name: "-" })).toBeInTheDocument();
+    expect(within(cells[at + 3]).getByRole("button", { name: "−" })).toBeInTheDocument();
   });
 
   // @spec INV-UI-002
@@ -169,7 +169,7 @@ describe("inventory table display", () => {
     for (const product of sampleUsage) {
       const tr = await row(product.name);
       expect(within(tr).getByRole("button", { name: "+" })).toBeInTheDocument();
-      expect(within(tr).getByRole("button", { name: "-" })).toBeInTheDocument();
+      expect(within(tr).getByRole("button", { name: "−" })).toBeInTheDocument();
     }
   });
 
@@ -502,7 +502,7 @@ describe("logging from the inventory table", () => {
   // @spec INV-LOG-002
   it("sends a -1 for the row's product when − is clicked", async () => {
     renderTable();
-    fireEvent.click(within(await row("Hydro Grip Primer")).getByRole("button", { name: "-" }));
+    fireEvent.click(within(await row("Hydro Grip Primer")).getByRole("button", { name: "−" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(requestBody(fetchMock.mock.calls[0])).toEqual({ ids: [0], delta: -1 });
   });
