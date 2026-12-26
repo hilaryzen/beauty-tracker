@@ -87,7 +87,7 @@ describe("routine cards", () => {
     renderCards({ Makeup: [0, 1] });
     const makeup = await card("Makeup");
     expect(within(makeup).getByRole("button", { name: "+" })).toBeInTheDocument();
-    expect(within(makeup).getByRole("button", { name: "-" })).toBeInTheDocument();
+    expect(within(makeup).getByRole("button", { name: "−" })).toBeInTheDocument();
   });
 
   // @spec ROUT-UI-005
@@ -123,7 +123,7 @@ describe("logging a routine", () => {
   // @spec ROUT-LOG-002
   it("logs -1 for every product in the routine as one request", async () => {
     renderCards({ Makeup: [0, 1] });
-    fireEvent.click(within(await card("Makeup")).getByRole("button", { name: "-" }));
+    fireEvent.click(within(await card("Makeup")).getByRole("button", { name: "−" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(requestBody(fetchMock.mock.calls[0])).toEqual({ ids: [0, 1], delta: -1 });
   });
@@ -134,7 +134,7 @@ describe("logging a routine", () => {
     fireEvent.click(within(await card("Evening")).getByRole("button", { name: "+" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(requestBody(fetchMock.mock.calls[0]).ids).toEqual([2, 0, 1]);
-    fireEvent.click(within(await card("Evening")).getByRole("button", { name: "-" }));
+    fireEvent.click(within(await card("Evening")).getByRole("button", { name: "−" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(requestBody(fetchMock.mock.calls[1]).ids).toEqual([2, 0, 1]);
   });

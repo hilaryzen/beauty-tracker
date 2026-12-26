@@ -47,7 +47,7 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 
 ## Shared Controls
 
-- [ ] **SHELL-CTRL-001**: The `AddMinusButtons` component shall label its "−" button with the minus sign "−" (U+2212), not a hyphen.
+- [x] **SHELL-CTRL-001**: The `AddMinusButtons` component shall label its "−" button with the minus sign "−" (U+2212), not a hyphen.
 - [ ] **SHELL-CTRL-002**: The `AddMinusButtons` component shall display its "+" and "−" buttons in Chakra's `outline` button variant.
 
 ## Error Page
