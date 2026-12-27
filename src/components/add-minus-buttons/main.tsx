@@ -5,11 +5,12 @@ type AddMinusButtonsProps = {
   onMinusClick: () => void;
 }
 
+// @spec SHELL-CTRL-001, SHELL-CTRL-002
 export const AddMinusButtons = ({ onAddClick, onMinusClick }: AddMinusButtonsProps) => {
   return (
     <>
-      <Button onClick={onAddClick}>+</Button>
-      <Button onClick={onMinusClick}>-</Button>
+      <Button variant="outline" onClick={onAddClick}>+</Button>
+      <Button variant="outline" onClick={onMinusClick}>−</Button>
     </>
   )
 }

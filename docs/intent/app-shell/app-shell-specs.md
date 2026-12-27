@@ -45,6 +45,11 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **SHELL-SET-003**: If `configs.json` or `usage.json` cannot be read when the settings page loads, then the system shall respond with status 500 and the status text "Your data could not be loaded."
 - [x] **SHELL-SET-004**: When the settings page loads, the system shall not write `usage.json`.
 
+## Shared Controls
+
+- [x] **SHELL-CTRL-001**: The `AddMinusButtons` component shall label its "−" button with the minus sign "−" (U+2212), not a hyphen.
+- [x] **SHELL-CTRL-002**: The `AddMinusButtons` component shall display its "+" and "−" buttons in Chakra's `outline` button variant.
+
 ## Error Page
 
 - [x] **SHELL-ERR-001**: If a route responds with status 404, then the error page shall show the heading "404" and the message "The requested page could not be found."

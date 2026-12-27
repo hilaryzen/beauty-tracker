@@ -88,7 +88,7 @@ The link for the page being shown is highlighted and marked as the current page 
 
 ## Shared Controls
 
-`AddMinusButtons` (`src/components/add-minus-buttons/main.tsx`) renders a "+" button and a "−" button, calling `onAddClick` / `onMinusClick`. Used by the inventory table rows and routine cards.
+`AddMinusButtons` (`src/components/add-minus-buttons/main.tsx`) renders a "+" button and a "−" button, calling `onAddClick` / `onMinusClick`. The "−" label is the minus sign (U+2212), not a hyphen. Both buttons use Chakra's `outline` button variant, the same as the inventory table's Edit button. Used by the inventory table rows and routine cards.
 
 `src/components/ui/` holds Chakra snippets the app uses: `provider.tsx`, `ColorModeProvider` in `color-mode.tsx`, and `toaster.tsx`.
 
@@ -112,6 +112,7 @@ The link for the page being shown is highlighted and marked as the current page 
 | Routines placement | On the home page, above the inventory table | Their own page | Routines are a way of logging usage, which happens on the home page |
 | Navigation | A header on every page, including the error page | Sidebar; header on normal pages only | Few pages fit in a header; on the error page it gives a way back |
 | Shared +/− control | One `AddMinusButtons` component | Per-feature buttons | [inferred] Identical control in both features |
+| +/− button style | Chakra's `outline` variant, as on the inventory table's Edit button | Chakra's default solid variant | A row's buttons share one style, so no control in the row stands out more than the others |
 | Unused generated snippets | Delete them | Keep for possible future use | The Chakra CLI regenerates any snippet on demand |
 
 ## References
