@@ -67,9 +67,10 @@ Page frame and composition: root layout, theme, error page, routing, navigation 
 | Purchases page | SHELL-PURCH-001, SHELL-PURCH-003, SHELL-PURCH-004 | 3 | 0 | 0 |
 | Panning page | SHELL-PAN-001 to SHELL-PAN-004 | 4 | 0 | 0 |
 | Settings page | SHELL-SET-001 to SHELL-SET-007 | 7 | 0 | 0 |
+| Shared controls | SHELL-CTRL-001, SHELL-CTRL-002 | 2 | 0 | 0 |
 | Error page | SHELL-ERR-001 to SHELL-ERR-004 | 4 | 0 | 0 |
 
-**Summary:** 35 specs, all `[x]`.
+**Summary:** 37 specs, all `[x]`.
 
 ## Key Findings
 
