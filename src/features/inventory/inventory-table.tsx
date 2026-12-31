@@ -1,9 +1,9 @@
-import { Button, Flex, Menu, Portal, Table, Tabs, Text } from "@chakra-ui/react"
+import { Badge, Button, Flex, Menu, Portal, Table, Tabs, Text } from "@chakra-ui/react"
 import { AddMinusButtons } from "@/components/add-minus-buttons/main";
 import { ProductDialog } from "@/features/products/product-dialog";
 import { formatSize, isProductSize, isRating } from "@/features/products/product-details";
 import { productName } from "@/features/products/product-name";
-import { isStatus, statusRank, STATUSES } from "@/features/products/product-status";
+import { isStatus, statusRank, STATUSES, type ProductStatus } from "@/features/products/product-status";
 import { formatDollars } from "@/features/purchases/money";
 import type { Product } from "@/features/products/types";
 import { formatUpdatedAt, updatedTime } from "@/features/products/updated-at";
@@ -14,6 +14,21 @@ import { useUsage } from "@/features/usage/use-usage";
 type InventoryTableProps = {
   usage: Product[];
   categories?: Record<string, Array<string>>
+}
+
+// Typed over every status, so a status added to the products segment fails to compile until it has a color.
+const STATUS_COLOR_PALETTE: Record<ProductStatus, string> = {
+  "In Progress": "green",
+  Opened: "blue",
+  Backlog: "purple",
+  Panned: "orange",
+  Decluttered: "gray",
+};
+
+// @spec INV-UI-042, INV-UI-067, INV-UI-068, INV-UI-069, INV-UI-070, INV-UI-071, INV-UI-072
+function StatusBadge({ status }: { status: unknown }) {
+  if (!isStatus(status)) return null;
+  return <Badge variant="subtle" colorPalette={STATUS_COLOR_PALETTE[status]}>{status}</Badge>;
 }
 
 // Tab values: "All" cannot collide with a group, even one named "All". Groups are
@@ -188,7 +203,7 @@ export const InventoryTable = ({ usage, categories }: InventoryTableProps) => {
             <Table.Body>
               {shownUsage.map((item) => (
                 <Table.Row key={item.id}>
-                  <Table.Cell>{isStatus(item.status) ? item.status : null}</Table.Cell>
+                  <Table.Cell><StatusBadge status={item.status} /></Table.Cell>
                   <Table.Cell>{item.category}</Table.Cell>
                   <Table.Cell>{item.brand}</Table.Cell>
                   <Table.Cell>{productName(item)}</Table.Cell>
