@@ -89,7 +89,13 @@ Status markers: `[x]` implemented with tests, `[ ]` not yet implemented, or impl
 - [x] **INV-UI-039**: The inventory table shall give every product record that has no `status`, or a `status` other than `Backlog`, `Opened`, `In Progress`, `Panned`, or `Decluttered`, one shared status position after `Decluttered`.
 - [x] **INV-UI-040**: The inventory table shall show a Status column as its first column, before the Category column.
 - [x] **INV-UI-041**: While a product record has a `status` of `Backlog`, `Opened`, `In Progress`, `Panned`, or `Decluttered`, the inventory table shall show that status, as stored, in that row's Status column.
-- [x] **INV-UI-042**: While a product record has no `status`, or a `status` other than `Backlog`, `Opened`, `In Progress`, `Panned`, or `Decluttered`, the inventory table shall leave that row's Status cell empty.
+- [x] **INV-UI-042**: While a product record has no `status`, or a `status` other than `Backlog`, `Opened`, `In Progress`, `Panned`, or `Decluttered`, the inventory table shall leave that row's Status cell empty, with no badge.
+- [x] **INV-UI-067**: While a product record has a `status` of `Backlog`, `Opened`, `In Progress`, `Panned`, or `Decluttered`, the inventory table shall show that row's status inside a Chakra `Badge` in its `subtle` variant in that row's Status column.
+- [x] **INV-UI-068**: While a product record has a `status` of `In Progress`, the inventory table shall give that row's Status badge the `green` color palette.
+- [x] **INV-UI-069**: While a product record has a `status` of `Opened`, the inventory table shall give that row's Status badge the `blue` color palette.
+- [x] **INV-UI-070**: While a product record has a `status` of `Backlog`, the inventory table shall give that row's Status badge the `purple` color palette.
+- [x] **INV-UI-071**: While a product record has a `status` of `Panned`, the inventory table shall give that row's Status badge the `orange` color palette.
+- [x] **INV-UI-072**: While a product record has a `status` of `Decluttered`, the inventory table shall give that row's Status badge the `gray` color palette.
 
 ## Logging Controls
 
