@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Badge } from "@chakra-ui/react";
 import { useLoaderData, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleConfigs, sampleUsage } from "@/test/data-dir";
 import { renderPage } from "@/test/render";
+import { Provider } from "@/components/ui/provider";
 import type { ProductStatus } from "@/features/products/product-status";
 import { InventoryTable } from "./inventory-table";
 
@@ -271,6 +273,69 @@ describe("a product's status in the inventory table", () => {
     renderTable({ usage, categories: sampleConfigs.categories });
     expect(cellUnder(await row("No status"), "Status").textContent).toBe("");
     expect(cellUnder(await row("Unknown status"), "Status").textContent).toBe("");
+    expect(cellUnder(await row("No status"), "Status").querySelector(".chakra-badge")).toBeNull();
+    expect(cellUnder(await row("Unknown status"), "Status").querySelector(".chakra-badge")).toBeNull();
+  });
+
+  // Chakra renders a badge's color as a generated style class, so a reference badge rendered
+  // with the expected variant and palette gives the class the row's badge must carry.
+  function referenceBadgeClass(colorPalette: string) {
+    const { container, unmount } = render(
+      <Provider>
+        <Badge variant="subtle" colorPalette={colorPalette}>reference</Badge>
+      </Provider>,
+    );
+    const className = container.querySelector(".chakra-badge")!.className;
+    unmount();
+    return className;
+  }
+
+  async function statusBadge(name: string) {
+    return cellUnder(await row(name), "Status").querySelector(".chakra-badge");
+  }
+
+  async function expectBadge(status: ProductStatus, colorPalette: string) {
+    renderTable({ usage: [product(`${status} one`, "Primer", status)], categories: sampleConfigs.categories });
+    const badge = await statusBadge(`${status} one`);
+    expect(badge).not.toBeNull();
+    expect(badge!.textContent).toBe(status);
+    expect(badge!.className).toBe(referenceBadgeClass(colorPalette));
+  }
+
+  // @spec INV-UI-067
+  it("shows each recognized status inside a badge in the Status column", async () => {
+    const statuses: ProductStatus[] = ["Backlog", "Opened", "In Progress", "Panned", "Decluttered"];
+    renderTable({ usage: statuses.map((status) => product(`${status} one`, "Primer", status)), categories: sampleConfigs.categories });
+    for (const status of statuses) {
+      const badge = await statusBadge(`${status} one`);
+      expect(badge).not.toBeNull();
+      expect(badge!.textContent).toBe(status);
+    }
+  });
+
+  // @spec INV-UI-068
+  it("colors the In Progress badge green", async () => {
+    await expectBadge("In Progress", "green");
+  });
+
+  // @spec INV-UI-069
+  it("colors the Opened badge blue", async () => {
+    await expectBadge("Opened", "blue");
+  });
+
+  // @spec INV-UI-070
+  it("colors the Backlog badge purple", async () => {
+    await expectBadge("Backlog", "purple");
+  });
+
+  // @spec INV-UI-071
+  it("colors the Panned badge orange", async () => {
+    await expectBadge("Panned", "orange");
+  });
+
+  // @spec INV-UI-072
+  it("colors the Decluttered badge gray", async () => {
+    await expectBadge("Decluttered", "gray");
   });
 });
 
