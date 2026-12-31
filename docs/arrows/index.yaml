@@ -1,5 +1,5 @@
 schema_version: 2
-last_updated: 2026-11-27
+last_updated: 2026-12-31
 
 taxonomy:
   tracking:
@@ -8,6 +8,7 @@ taxonomy:
     - inventory
     - routines
     - purchases
+    - panning
   platform:
     - data-store
     - app-shell
@@ -19,7 +20,7 @@ arrows:
     sampled: 2026-11-25
     audited: null
     audited_sha: null
-    blocks: [usage, inventory, routines, purchases]
+    blocks: [usage, inventory, routines, purchases, panning]
     blockedBy: [data-store]
     detail: products.md
     next: "Design deleting products (HLD Goal 4)"
@@ -73,6 +74,18 @@ arrows:
     next: "Design editing and deleting purchases, and cost per use (HLD Goals 2 and 4)"
     drift: null
 
+  panning:
+    status: MAPPED
+    parent: null
+    sampled: 2026-12-31
+    audited: null
+    audited_sha: null
+    blocks: [app-shell]
+    blockedBy: [products]
+    detail: panning.md
+    next: "None open"
+    drift: null
+
   data-store:
     status: MAPPED
     parent: null
@@ -92,7 +105,7 @@ arrows:
     audited: 2026-10-25
     audited_sha: 8527123
     blocks: []
-    blockedBy: [inventory, routines, purchases]
+    blockedBy: [inventory, routines, purchases, panning]
     detail: app-shell.md
     next: "None open"
     drift: null

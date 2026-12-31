@@ -9,7 +9,7 @@ prefix: SHELL
 
 The app shell is everything around the features: the HTML document, theme, fonts, error page, route table, navigation header, notifications, and the pages that place the feature components together. It also holds small UI controls shared by more than one feature.
 
-The app has one page per tracked area — the home page for inventory and logging uses, and a purchases page — plus a settings page for editing how the data is organized, all reached from a header on every page. The shell composes features but owns none of their behavior. Each page's loader reads the data its features need and hands it to their components, which decide what to display and how changes are made.
+The app has one page per tracked area — the home page for inventory and logging uses, a purchases page, and a panning page — plus a settings page for editing how the data is organized, all reached from a header on every page. The shell composes features but owns none of their behavior. Each page's loader reads the data its features need and hands it to their components, which decide what to display and how changes are made.
 
 ## Stack
 
@@ -24,6 +24,7 @@ The app has one page per tracked area — the home page for inventory and loggin
 |---|---|---|
 | `/` | `routes/home.tsx` | Home page (inventory and logging) |
 | `/purchases` | `routes/purchases.tsx` | Purchases page |
+| `/panning` | `routes/panning.tsx` | Panning page |
 | `/settings` | `routes/settings.tsx` | Settings page |
 | `/api/usage` | `routes/api.usage.ts` | Usage data API (usage segment) |
 | `/api/products` | `routes/api.products.ts` | Product add and edit API (products segment) |
@@ -50,9 +51,10 @@ The app has one page per tracked area — the home page for inventory and loggin
 |---|---|
 | Inventory | `/` |
 | Purchases | `/purchases` |
+| Panning | `/panning` |
 | Settings | `/settings` |
 
-The link for the page being shown is highlighted and marked as the current page (`aria-current="page"`). Which link is current follows the path, not what the page renders: on `/`, Inventory is current even when the home page fails to load and the error page shows instead. The Inventory link matches `/` exactly, so it is not highlighted on `/purchases` or `/settings`. On a path that matches no route, no link is highlighted. Links navigate on the client without a full page reload.
+The link for the page being shown is highlighted and marked as the current page (`aria-current="page"`). Which link is current follows the path, not what the page renders: on `/`, Inventory is current even when the home page fails to load and the error page shows instead. The Inventory link matches `/` exactly, so it is not highlighted on `/purchases`, `/panning`, or `/settings`. On a path that matches no route, no link is highlighted. Links navigate on the client without a full page reload.
 
 ## Error Page
 
@@ -78,6 +80,13 @@ The link for the page being shown is highlighted and marked as the current page 
 
 - **Loader** (server) — reads `usage.json` and `configs.json` through the data store, without month rollover (purchases design, *Page Data*). If either file is unreadable, it throws a response with status 500 and status text "Your data could not be loaded.", which the error page shows under the heading "Error". Returns `{ usage, categories }`.
 - **Component** — shows the top-level heading "Purchases", then `PurchaseList` (purchases segment), passing it the loader data.
+
+## Panning Page
+
+`src/app/routes/panning.tsx`:
+
+- **Loader** (server) — reads `usage.json` and `configs.json` through the data store, without month rollover (panning design, *Page Data*). If either file is unreadable, it throws a response with status 500 and status text "Your data could not be loaded.", which the error page shows under the heading "Error". Returns `{ usage, categories }`.
+- **Component** — shows the top-level heading "Panning", then `PanningSummary` (panning segment), passing it the loader data.
 
 ## Settings Page
 
@@ -105,7 +114,7 @@ The link for the page being shown is highlighted and marked as the current page 
 | Meta description | One description, set in the root layout for every page | Per-route descriptions | The description names the whole app, so it fits every page; root placement keeps it on the error page |
 | App name in the header | Plain text | A link to `/` | The Inventory link already goes to `/`; one way there is enough |
 | Home page link label | "Inventory" | "Usage"; "Home" | The inventory table is the home page's main content, and the label says what is there rather than where it sits |
-| Page structure | One page per tracked area (the home page for inventory and logging, purchases) plus a settings page, linked from a header | Everything on one page; inventory at `/inventory` with `/` redirecting | Each area's content grows independently. The home page stays at `/` because uses are logged there every day |
+| Page structure | One page per tracked area (the home page for inventory and logging, purchases, panning) plus a settings page, linked from a header | Everything on one page; inventory at `/inventory` with `/` redirecting | Each area's content grows independently. The home page stays at `/` because uses are logged there every day |
 | Category and routine editing placement | Both on a settings page at `/settings` | A `/categories` page; routine editing on the home page beside the routine cards | One page for how the data is organized, reached from one header link |
 | Settings page layout | Category editor left and routine editor right in wide windows; stacked with the routine editor first in narrow ones | One column; tabs | Both editors stay in view without switching. Routines are changed more often than categories, so they come first when only one fits |
 | Settings page source order | Category editor first, with the narrow layout moving the routine editor up | Routine editor first, with the wide layout moving the category editor left | Keyboard focus follows the wide layout's left-to-right reading order |
@@ -117,7 +126,7 @@ The link for the page being shown is highlighted and marked as the current page 
 
 ## References
 
-- src/app/root.tsx, src/app/routes.ts, src/app/routes/home.tsx, src/app/routes/purchases.tsx, src/app/routes/settings.tsx
+- src/app/root.tsx, src/app/routes.ts, src/app/routes/home.tsx, src/app/routes/purchases.tsx, src/app/routes/panning.tsx, src/app/routes/settings.tsx
 - src/components/app-header/main.tsx
 - src/components/add-minus-buttons/main.tsx
 - src/components/ui/
@@ -125,5 +134,6 @@ The link for the page being shown is highlighted and marked as the current page 
 - docs/intent/inventory/inventory-design.md
 - docs/intent/usage/usage-design.md
 - docs/intent/purchases/purchases-design.md
+- docs/intent/panning/panning-design.md
 - docs/intent/routines/routines-design.md
 - docs/arrows/app-shell.md

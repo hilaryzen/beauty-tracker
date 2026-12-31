@@ -12,6 +12,8 @@ Track three things per product and combine them:
 - **Purchases** — what each product cost: the date it was bought, the store, and the price paid. Each product record is bought at most once; buying the same item again means adding a new product record, so each bottle has its own uses and its own price. Products bought on the same date at the same store show together as one purchase. Combined with usage, this gives **cost per use**: the product's purchase price divided by its total uses.
 - **Inventory** — every tracked product, grouped by category, with the products in use listed first and those used up or gotten rid of listed last. Before buying, you can see what you already have in that category and how much each is used. Above the table, a last-updated line names the most recently changed product and when it changed, so you can confirm a change was recorded and see when the data was last touched.
 
+**Panning** means using a product up before buying more. A panning page counts the products still owned (status `In Progress`, `Opened`, or `Backlog`) in each category and overall, so you can see how much is left to use up in a category before buying another product for it.
+
 All data is entered by hand in the app. The app shows numbers; the user draws conclusions.
 
 ## Target Users
@@ -43,7 +45,7 @@ In priority order — when two conflict, the higher one wins.
 
 ## System Design
 
-A React Router app rendered on the server, storing all data as JSON files on the local machine. Seven segments, all at the root level of the design tree:
+A React Router app rendered on the server, storing all data as JSON files on the local machine. Eight segments, all at the root level of the design tree:
 
 | Segment | Purpose | Design | Spec prefix |
 |---|---|---|---|
@@ -52,6 +54,7 @@ A React Router app rendered on the server, storing all data as JSON files on the
 | inventory | The inventory table on the home page: every product with its details and use counts, category-group tabs, a category filter, the +/- logging controls, and the last-updated line | [inventory-design.md](intent/inventory/inventory-design.md) | `INV` |
 | routines | Named product groups logged together in one click, the routine editor | [routines-design.md](intent/routines/routines-design.md) | `ROUT` |
 | purchases | A product's purchase, adding purchases, the purchase list | [purchases-design.md](intent/purchases/purchases-design.md) | `PURCH` |
+| panning | The panning page: how many products are still owned in each category and overall | [panning-design.md](intent/panning/panning-design.md) | `PAN` |
 | data-store | JSON file storage, dev/prod data folders, configuration API | [data-store-design.md](intent/data-store/data-store-design.md) | `STORE` |
 | app-shell | Root layout, theme, error page, routes, navigation, page composition, shared controls | [app-shell-design.md](intent/app-shell/app-shell-design.md) | `SHELL` |
 
@@ -62,6 +65,8 @@ flowchart TD
   shell -->|settings page shows the routine editor| routines
   shell --> inventory
   shell --> purchases
+  shell --> panning
+  panning -->|counts product records by category and status| products
   purchases -->|opens the product dialog, finds products by id| products
   purchases -->|/api/purchases| store
   routines -->|logs via useUsage| usage
@@ -90,6 +95,7 @@ flowchart TD
 | New products during a purchase | The purchase form opens the product dialog, which saves the product before the purchase | One purchase request that also creates products; the browser chaining product and purchase requests in one save | Products keep one validated write path (*The app is the only writer*), and a failed or abandoned purchase never duplicates a product. The cost is one dialog per new product |
 | Cross-file writes | A write that changes several data files holds every one of those files' update queues, and orders its steps so that data left by a failure partway through still satisfies every segment's rules | Hold both queues but write once per file, accepting invalid data if the second write fails; write each file through its own queue only | Renaming a category in use changes both `configs.json` and `usage.json`. Ordered steps mean a failure leaves at worst an unused category, which the app already accepts, so no hand edit is ever needed (*The app is the only writer* outranks *Simplicity over robustness*). Holding every queue keeps another write from slipping between the steps or between a check and the write it guards |
 | Last-updated record | Each product record carries an `updatedAt` time, set from the server's clock by whichever segment's write changes that record — logging a use (usage, including routine logs), saving a product (products), and adding, editing, or deleting a purchase (purchases). When one write changes several records, they are stamped in the request's order, each 1 ms after the one before, so the last product named in the request has the latest time. Month rollover does not set it. The products segment defines the field and shows each product's own time in the product dialog; the inventory shows the record with the latest time | A single "last change" value in its own data file; a timestamped log of every change; keeping the last change in browser memory only | Every change the line reports already writes `usage.json` and only that file, so a field on the record adds no cross-file write (see *Cross-file writes*). Stamping in request order lets a multi-product change name one product — the routine's last product, or a purchase's last item — without storing a second value. A log would reverse the *Usage granularity* decision, and browser memory would lose the record on reload. Records written before the field existed have no time, so the line is empty until the first change |
+| Panning counts | A panning segment of its own, with its own page | Counts in the inventory segment, as a second view of the same products; counts on the home page above the inventory table | The inventory segment is the home page's table, used every day for logging; the panning page is looked at before buying and can grow on its own, as the purchases page did. Both read the same product records, so a separate segment adds no data and no write path |
 | Bulk logging | Routines that log every product in them at once | Per-product logging only | Daily routines would otherwise take a click per product, against *Low friction over precision* |
 
 ## Success Metrics
