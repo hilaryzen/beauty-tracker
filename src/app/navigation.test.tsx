@@ -8,10 +8,12 @@ import { stubMatchMedia } from "@/test/render";
 import { ErrorBoundary, Shell } from "./root";
 import Home from "./routes/home";
 import Purchases from "./routes/purchases";
+import Panning from "./routes/panning";
 import Settings from "./routes/settings";
 
 type HomeProps = Parameters<typeof Home>[0];
 type PurchasesProps = Parameters<typeof Purchases>[0];
+type PanningProps = Parameters<typeof Panning>[0];
 type SettingsProps = Parameters<typeof Settings>[0];
 type ErrorProps = Parameters<typeof ErrorBoundary>[0];
 
@@ -23,6 +25,11 @@ function HomePage() {
 function PurchasesPage() {
   const loaderData = useLoaderData();
   return <Purchases {...({ loaderData } as PurchasesProps)} />;
+}
+
+function PanningPage() {
+  const loaderData = useLoaderData();
+  return <Panning {...({ loaderData } as PanningProps)} />;
 }
 
 function SettingsPage() {
@@ -65,6 +72,7 @@ function renderApp(path: string, homeLoader: () => unknown = homeData) {
       children: [
         { index: true, Component: HomePage, loader: homeLoader },
         { path: "purchases", Component: PurchasesPage, loader: purchasesData },
+        { path: "panning", Component: PanningPage, loader: purchasesData },
         { path: "settings", Component: SettingsPage, loader: settingsData },
       ],
     },
@@ -113,11 +121,11 @@ describe("navigation header", () => {
   });
 
   // @spec SHELL-NAV-003
-  it("links to Inventory, then Purchases, then Settings", async () => {
+  it("links to Inventory, then Purchases, then Panning, then Settings", async () => {
     renderApp("/purchases");
     const links = within(await header()).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["Inventory", "Purchases", "Settings"]);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/purchases", "/settings"]);
+    expect(links.map((link) => link.textContent)).toEqual(["Inventory", "Purchases", "Panning", "Settings"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/", "/purchases", "/panning", "/settings"]);
   });
 
   // @spec SHELL-NAV-004
@@ -153,6 +161,16 @@ describe("navigation header", () => {
     expect(headerLink("Settings")).toHaveAttribute("aria-current", "page");
     expect(headerLink("Inventory")).not.toHaveAttribute("aria-current");
     expect(headerLink("Purchases")).not.toHaveAttribute("aria-current");
+  });
+
+  // @spec SHELL-NAV-010
+  it("marks only Panning as the current page at /panning", async () => {
+    renderApp("/panning");
+    await header();
+    expect(headerLink("Panning")).toHaveAttribute("aria-current", "page");
+    expect(headerLink("Inventory")).not.toHaveAttribute("aria-current");
+    expect(headerLink("Purchases")).not.toHaveAttribute("aria-current");
+    expect(headerLink("Settings")).not.toHaveAttribute("aria-current");
   });
 
   // @spec SHELL-NAV-006
@@ -206,6 +224,23 @@ describe("purchases page", () => {
     expect(follows(heading, addPurchase)).toBe(true);
     expect(screen.getByText("No purchases yet.")).toBeInTheDocument();
     expect(screen.queryByText("Purchase tracking is coming soon.")).toBeNull();
+  });
+});
+
+describe("panning page", () => {
+  // @spec SHELL-PAN-001
+  it("shows the top-level heading Panning", async () => {
+    renderApp("/panning");
+    expect(await screen.findByRole("heading", { level: 1, name: "Panning" })).toBeInTheDocument();
+  });
+
+  // @spec SHELL-PAN-002
+  it("shows the panning summary below the heading", async () => {
+    renderApp("/panning");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Panning" });
+    const table = await screen.findByRole("table");
+    expect(follows(heading, table)).toBe(true);
+    expect(within(table).getByRole("cell", { name: "Overall" })).toBeInTheDocument();
   });
 });
 
